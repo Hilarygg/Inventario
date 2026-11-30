@@ -5,19 +5,35 @@
     int enProceso = Model.Count(c => c.coninv_estado == "En proceso");
 }
 
+@if (TempData["Exito"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>@TempData["Exito"]
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+    </div>
+}
+
 <style>
-    .inv-verde { background-color: #1b6b3a; color: #fff; }
-    .inv-icono { width: 52px; height: 52px; border-radius: 10px; }
-    .inv-card { border: 1px solid #cfe3d4; border-radius: 10px; overflow: hidden; }
-    .inv-stat { border-radius: 10px; padding: 1rem; text-align: center; }
-    .inv-stat h2 { font-weight: 700; margin: .25rem 0 0; }
-    .stat-verde { background: #e6f4ea; border: 1px solid #cfe3d4; }
-    .stat-azul { background: #e3f0fb; border: 1px solid #c9def2; }
-    .stat-naranja { background: #fff0e0; border: 1px solid #f5d9b8; }
-    .inv-tabla thead th { background: #e6f4ea; color: #1b6b3a; }
+
 </style>
 
 <div class="container-fluid py-3">
+
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a href="@Url.Action("Panel", "Home")" class="text-success text-decoration-none">
+                    <i class="bi bi-house-fill me-1"></i>Inicio
+                </a>
+            </li>
+            <li class="breadcrumb-item active" aria-current="page">Inventario</li>
+        </ol>
+    </nav>
 
     <!-- Encabezado -->
     <div class="d-flex align-items-center gap-3 mb-2">
@@ -28,115 +44,12 @@
             <h2 class="mb-0 fw-bold" style="color:#1b6b3a;">Inventariado y Ajustes</h2>
             <small class="text-muted">Realiza conteos de inventario y registra ajustes en el stock.</small>
         </div>
+        <button type="button" class="btn-agregar ms-auto" data-bs-toggle="modal" data-bs-target="#modalRealizarInventario">
+            <span class="btn-agregar-icono"><i class="bi bi-plus-lg"></i></span>
+            Realizar Inventariado
+        </button>
     </div>
     <hr style="border-top: 2px solid #1b6b3a; opacity: 1;" />
-
-    <div class="row g-3 mb-4">
-
-        <!-- Nuevo inventario -->
-        <div class="col-lg-3">
-            <div class="inv-card h-100">
-                <div class="inv-verde px-3 py-2 fw-bold">
-                    <i class="bi bi-calculator me-2"></i>Nuevo Inventariado
-                </div>
-                <form asp-action="IniciarConteo" method="post" class="p-3">
-                    <label class="form-label fw-semibold mb-1">Sucursal</label>
-                    <select name="sucursal" class="form-select form-select-sm mb-2" asp-items="ViewBag.Sucursales"></select>
-
-                    <label class="form-label fw-semibold mb-1">Categoría</label>
-                    <select name="categoria" class="form-select form-select-sm mb-2" asp-items="ViewBag.Categorias">
-                        <option value="">Todas</option>
-                    </select>
-
-                    <label class="form-label fw-semibold mb-1">Fecha de inventariado</label>
-                    <input type="date" name="fecha" class="form-control form-control-sm mb-3"
-                           value="@DateTime.Today.ToString("yyyy-MM-dd")" />
-
-                    <button class="btn btn-success w-100">
-                        <i class="bi bi-play-fill me-1"></i>Iniciar Conteo
-                    </button>
-                </form>
-            </div>
-        </div>
-
-        <!-- Resumen -->
-        <div class="col-lg-6">
-            <div class="inv-card h-100 p-3" style="background:#f3faf5;">
-                <div class="alert alert-success py-2 mb-3">
-                    <i class="bi bi-info-circle-fill me-2"></i>
-                    @if (ultimo != null)
-                    {
-                        <span>Último inventario: <strong>@ultimo.coninv_fecha.ToString("dd/MM/yyyy")</strong>
-                        en <strong>@ultimo.coninv_sucursal?.suc_nombre</strong></span>
-                    }
-                    else
-                    {
-                        <span>Aún no hay inventarios registrados.</span>
-                    }
-                </div>
-
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <div class="inv-stat stat-verde">
-                            <i class="bi bi-box-seam-fill fs-1 text-success"></i>
-                            <h2>@ViewBag.Total</h2>
-                            <div>Productos totales</div>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="inv-stat stat-azul">
-                            <i class="bi bi-check-circle-fill fs-1 text-primary"></i>
-                            <h2>@ViewBag.ConStock</h2>
-                            <div>Con stock</div>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="inv-stat stat-naranja">
-                            <i class="bi bi-exclamation-triangle-fill fs-1 text-warning"></i>
-                            <h2>@enProceso</h2>
-                            <div>Conteos en proceso</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Ajustes rápidos -->
-        <div class="col-lg-3">
-            <div class="inv-card h-100">
-                <div class="inv-verde px-3 py-2 fw-bold">
-                    <i class="bi bi-sliders me-2"></i>Ajustes Rápidos
-                </div>
-                <form asp-action="AjusteRapido" method="post" class="p-3">
-                    <label class="form-label fw-semibold mb-1">Producto</label>
-                    <select name="producto" class="form-select form-select-sm mb-2" asp-items="ViewBag.Productos" required>
-                        <option value="">Selecciona un producto...</option>
-                    </select>
-
-                    <label class="form-label fw-semibold mb-1">Sucursal</label>
-                    <select name="sucursal" class="form-select form-select-sm mb-2" asp-items="ViewBag.Sucursales"></select>
-
-                    <label class="form-label fw-semibold mb-1">Tipo de ajuste</label>
-                    <select name="tipo" class="form-select form-select-sm mb-2">
-                        <option>Ajuste</option>
-                        <option>Entrada</option>
-                        <option>Salida</option>
-                    </select>
-
-                    <label class="form-label fw-semibold mb-1">Cantidad</label>
-                    <input type="number" name="cantidad" class="form-control form-control-sm mb-2" value="0" />
-
-                    <label class="form-label fw-semibold mb-1">Motivo</label>
-                    <input type="text" name="motivo" class="form-control form-control-sm mb-3"
-                           placeholder="Ej. Error de conteo..." required />
-
-                    <button class="btn btn-warning w-100 fw-semibold">
-                        <i class="bi bi-check-lg me-1"></i>Registrar Ajuste
-                    </button>
-                </form>
-            </div>
-        </div>
-    </div>
 
     <!-- Historial -->
     <div class="inv-card">
@@ -149,7 +62,8 @@
                     <tr>
                         <th>Fecha</th>
                         <th>Sucursal</th>
-                        <th>Categoría</th>
+                        <th>Tipo</th>
+                        <th>Alcance</th>
                         <th>Usuario</th>
                         <th>Estado</th>
                         <th>Detalles</th>
@@ -161,7 +75,21 @@
                         <tr>
                             <td>@c.coninv_fecha.ToString("dd/MM/yyyy HH:mm")</td>
                             <td>@c.coninv_sucursal?.suc_nombre</td>
-                            <td>@(c.coninv_categoria?.cat_nombre ?? "Todas")</td>
+                            <td>@(c.coninv_tipo == "Categoria" ? "Por categoría" : "Por producto")</td>
+                            <td>
+                                @if (c.coninv_tipo == "Categoria")
+                                {
+                                    <span>@c.coninv_categoria?.cat_nombre</span>
+                                }
+                                else if (c.coninv_producto != null)
+                                {
+                                    <div class="fw-semibold">@c.coninv_producto.prod_nombre @c.coninv_producto.prod_contenido @c.coninv_producto.prod_unidad?.uni_abreviatura</div>
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                            </td>
                             <td>@c.coninv_usuario?.usu_nombre</td>
                             <td>
                                 <span class="badge rounded-pill @(c.coninv_estado == "Finalizado" ? "bg-success-subtle text-success-emphasis" : "bg-warning-subtle text-warning-emphasis")">
@@ -169,8 +97,7 @@
                                 </span>
                             </td>
                             <td>
-                                <a asp-action="DetalleConteo" asp-route-id="@c.coninv_id"
-                                   class="btn btn-sm btn-outline-success">
+                                <a class="btn btn-sm btn-outline-success" href="@Url.Action("DetalleConteo", "Inventario", new { id = c.coninv_id })">
                                     <i class="bi bi-eye"></i>
                                 </a>
                             </td>
@@ -184,3 +111,51 @@
         </div>
     </div>
 </div>
+
+<div class="modal fade" id="modalRealizarInventario" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false" >
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white justify-content-center">
+                <h5 class="modal-title">Inventariado</h5>
+            </div>
+            @await Html.PartialAsync("RealizarInventario", new Inventario.Models.ConteoInventario())
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalSeleccionar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-md">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-box-seam me-2"></i>Seleccionar producto</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            @await Html.PartialAsync("SeleccionarProducto", (List<Inventario.Models.Producto>)ViewBag.Productos)
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    function abrirSelector() {
+        const inv = document.getElementById('modalRealizarInventario');
+        inv.addEventListener('hidden.bs.modal', () => {
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('modalSeleccionar')).show();
+        }, { once: true });
+        bootstrap.Modal.getOrCreateInstance(inv).hide();
+    }
+
+    document.getElementById('modalSeleccionar').addEventListener('hidden.bs.modal', () => {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalRealizarInventario')).show();
+    });
+
+    function elegirProducto(boton) {
+        document.getElementById('productoId').value = boton.dataset.id;
+        const nombre = document.getElementById('productoNombre');
+        nombre.value = boton.dataset.nombre;
+        nombre.classList.remove('is-invalid');
+        document.getElementById('avisoProducto').classList.add('d-none');
+
+    }
+</script>
+}

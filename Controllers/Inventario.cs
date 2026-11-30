@@ -1,6 +1,7 @@
 using Inventario.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using System.Security.Claims;
 
 namespace Inventario.Controllers;
 
@@ -54,12 +55,61 @@ public class InventarioController : Controller
         ViewBag.Total = resumen.total;
         ViewBag.ConStock = resumen.conStock;
 
-        ViewBag.Sucursales = new SelectList(new Sucursal().MostrarSucursal(), "suc_id", "suc_nombre");
+        ViewBag.Sucursal = new SelectList(new Sucursal().MostrarSucursal(), "suc_id", "suc_nombre");
         ViewBag.Categorias = new SelectList(new Categoria().MostrarCategoriasPublico(), "cat_id", "cat_nombre");
-        ViewBag.Productos = new SelectList(new Producto().MostrarProductos(), "prod_id", "prod_nombre");
+        ViewBag.Productos = new Producto().MostrarProductos();
 
         return View(new ConteoInventario().MostrarInventariado());
     }
 
-    
+    [HttpPost]
+    public IActionResult RealizarInventario(string tipo, int sucursal, int? producto, int? categoria, string motivo)
+    {
+        int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var usuarioId);
+
+        int id = new ConteoInventario().RealizarInventario(
+            sucursal,
+            tipo == "Categoria" ? categoria : null,
+            tipo == "Producto" ? producto : null,
+            usuarioId, tipo, motivo);
+
+        if (id == 0)
+        {
+            TempData["Error"] = "No se pudo iniciar el inventariado.";
+            return RedirectToAction("Ajuste");
+        }
+
+        return RedirectToAction("DetalleConteo", new { id });
+    }
+
+    public IActionResult DetalleConteo(int id)
+    {
+        var conteo = new ConteoInventario().MostrarInventariado().FirstOrDefault(c => c.coninv_id == id);
+        if (conteo == null)
+            return NotFound();
+
+        ViewBag.Detalle = new DetalleConteo().MostrarDetalle(id);
+        return View(conteo);
+    }
+
+    [HttpPost]
+    public IActionResult FinalizarConteo(int id, int[] detalleId, decimal[] contada)
+    {
+        var conteo = new ConteoInventario().MostrarInventariado().FirstOrDefault(c => c.coninv_id == id);
+        if (conteo == null)
+            return NotFound();
+
+        if (conteo.coninv_estado == "Finalizado")
+        {
+            TempData["Error"] = "Este conteo ya fue finalizado.";
+            return RedirectToAction("Ajuste");
+        }
+
+        if (new DetalleConteo().GuardarConteo(id, detalleId, contada))
+            TempData["Exito"] = "Conteo finalizado y stock ajustado.";
+        else
+            TempData["Error"] = "No se pudo finalizar el conteo.";
+
+        return RedirectToAction("Ajuste");
+    }
 }

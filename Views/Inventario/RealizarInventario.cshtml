@@ -1,0 +1,126 @@
+@model ConteoInventario
+
+@{
+    var motivos = new[] { "Conteo físico rutinario", "Corrección por diferencias", "Auditoría", "Otro" };
+}
+
+@using (Html.BeginForm("RealizarInventario", "Inventario", FormMethod.Post))
+{
+    <div class="modal-body px-4 py-3">
+
+        <label class="form-label text-dark fw-semibold">Tipo de inventariado</label>
+        <div class="row g-3 mb-4">
+            <div class="col-6">
+                @Html.RadioButton("tipo", "Producto", true, new { @class = "btn-check", id = "tipoProducto", onchange = "cambiarTipo()" })
+                <label class="tarjeta-tipo" for="tipoProducto">
+                    <i class="bi bi-check-circle-fill marca"></i>
+                    <i class="bi bi-box-seam icono"></i>
+                    <div class="fw-bold mt-1">Por Producto</div>
+                    <small class="text-muted">Contar un producto específico</small>
+                </label>
+            </div>
+            <div class="col-6">
+                @Html.RadioButton("tipo", "Categoria", false, new { @class = "btn-check", id = "tipoCategoria", onchange = "cambiarTipo()" })
+                <label class="tarjeta-tipo" for="tipoCategoria">
+                    <i class="bi bi-check-circle-fill marca"></i>
+                    <i class="bi bi-boxes icono"></i>
+                    <div class="fw-bold mt-1">Por Categoría</div>
+                    <small class="text-muted">Contar todos los productos de una categoría</small>
+                </label>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label class="form-label text-dark fw-semibold">Sucursal</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-shop"></i></span>
+                    @Html.DropDownList("sucursal", (SelectList)ViewBag.Sucursal, new { @class = "form-select", required = "required" })
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div id="campoProducto">
+                    <label class="form-label text-dark fw-semibold">Producto</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-box-seam"></i></span>
+                        @Html.TextBox("productoNombre", "", new { @class = "form-control", id = "productoNombre", disabled = "disabled", placeholder = "Ningún producto seleccionado" })
+                        <button type="button" class="btn btn-success" onclick="abrirSelector()">
+                            <i class="bi bi-search me-1"></i>Buscar
+                        </button>
+                    </div>
+                    @Html.Hidden("producto", "", new { id = "productoId" })
+                    <div id="avisoProducto" class="text-danger small mt-1 d-none">Selecciona un producto.</div>
+                </div>
+                <div id="campoCategoria" class="d-none">
+                    <label class="form-label text-dark fw-semibold">Categoría</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-boxes"></i></span>
+                        @Html.DropDownList("categoria", (SelectList)ViewBag.Categorias, "Selecciona una categoría", new { @class = "form-select", id = "selCategoria" })
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <label class="form-label text-dark fw-semibold">Fecha</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-calendar-event"></i></span>
+                    @Html.TextBox("fechaInv", DateTime.Now.ToString("dd/MM/yyyy HH:mm"), new { @class = "form-control", disabled = "disabled" })
+                </div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label text-dark fw-semibold">Estado</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-hourglass-split"></i></span>
+                    @Html.TextBox("estadoInv", "Iniciando", new { @class = "form-control", disabled = "disabled" })
+                </div>
+            </div>
+        </div>
+
+        <label class="form-label text-dark fw-semibold">Motivo del inventariado</label>
+        <div class="bg-light rounded-3 p-3">
+            <div class="row row-cols-1 row-cols-sm-2 g-2">
+                @for (int i = 0; i < motivos.Length; i++)
+                {
+                    <div class="col">
+                        <div class="form-check">
+                            @Html.RadioButton("motivo", motivos[i], i == 0, new { @class = "form-check-input", id = "motivo" + i })
+                            <label class="form-check-label" for="motivo@(i)">@motivos[i]</label>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-footer border-0">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-verde">Continuar <i class="bi bi-arrow-right ms-1"></i></button>
+    </div>
+}
+
+<script>
+    function cambiarTipo() {
+        const porProducto = document.getElementById('tipoProducto').checked;
+        const productoId = document.getElementById('productoId');
+        const categoria = document.getElementById('selCategoria');
+
+        document.getElementById('campoProducto').classList.toggle('d-none', !porProducto);
+        document.getElementById('campoCategoria').classList.toggle('d-none', porProducto);
+
+        productoId.disabled = !porProducto;
+        categoria.disabled = porProducto;
+        categoria.required = !porProducto;
+    }
+    cambiarTipo();
+
+    document.getElementById('productoId').form.addEventListener('submit', e => {
+        if (document.getElementById('tipoProducto').checked && !document.getElementById('productoId').value) {
+            e.preventDefault();
+            document.getElementById('productoNombre').classList.add('is-invalid');
+            document.getElementById('avisoProducto').classList.remove('d-none');
+        }
+    });
+</script>

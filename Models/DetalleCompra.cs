@@ -14,10 +14,11 @@ public class DetalleCompra : ConsultaBase
     public List<DetalleCompra> MostrarDetalleCompra(int com_id)
     {
         string query = @"SELECT d.det_id, d.det_cantidad, d.det_costoUnitario, d.det_subtotal,
-                                c.com_id, p.prod_id, p.prod_nombre, p.prod_imagen
+                                c.com_id, p.prod_id, p.prod_nombre, p.prod_imagen, p.prod_contenido, u.uni_id,  u.uni_abreviatura
                          FROM DetalleCompra d
                          INNER JOIN Compra c ON c.com_id = d.det_compra
                          INNER JOIN Producto p ON p.prod_id = d.det_producto
+                         INNER JOIN UnidadMedida u ON u.uni_id = p.prod_unidad
                          WHERE c.com_id = @Compra
                          ORDER BY d.det_id";
 
@@ -43,7 +44,13 @@ public class DetalleCompra : ConsultaBase
                 {
                     prod_id = reader.GetInt32(5),
                     prod_nombre = reader.GetString(6),
-                    prod_imagen = reader.IsDBNull(7) ? "" : reader.GetString(7)
+                    prod_imagen = reader.IsDBNull(7) ? "" : reader.GetString(7),
+                    prod_contenido = reader.GetInt32(8),
+                    prod_unidad = new Unidad()
+                    {
+                        uni_id = reader.GetInt32(9),
+                        uni_abreviatura = reader.GetString(10)
+                    }
                 }
             });
         }

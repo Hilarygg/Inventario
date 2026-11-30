@@ -245,3 +245,20 @@ body {
 .estado-sin { background: #fbcaca; color: #b91c1c; }
 
 .resumen-compra { background: #eef6ea; border: 1px solid #d5e8cf; border-radius: 1rem; }
+
+/* Ajuste */
+.inv-verde { background-color: #1b6b3a; color: #fff; }
+.inv-icono { width: 52px; height: 52px; border-radius: 10px; }
+.inv-card { border: 1px solid #cfe3d4; border-radius: 10px; overflow: hidden; }
+.inv-stat { border-radius: 10px; padding: 1rem; text-align: center; }
+.inv-stat h2 { font-weight: 700; margin: .25rem 0 0; }
+.stat-verde { background: #e6f4ea; border: 1px solid #cfe3d4; }
+.stat-azul { background: #e3f0fb; border: 1px solid #c9def2; }
+.stat-naranja { background: #fff0e0; border: 1px solid #f5d9b8; }
+.inv-tabla thead th { background: #e6f4ea; color: #1b6b3a; }
+
+.tarjeta-tipo { position: relative; display: block; height: 100%; text-align: center; padding: 1.2rem; border: 1px solid #dee2e6; border-radius: .8rem; background: #fff; cursor: pointer; }
+.tarjeta-tipo .icono { font-size: 2rem; color: #1e5a3a; }
+.tarjeta-tipo .marca { position: absolute; top: .5rem; right: .6rem; color: #1e5a3a; display: none; }
+.btn-check:checked + .tarjeta-tipo { background: #e8f5e4; border-color: #1e5a3a; }
+.btn-check:checked + .tarjeta-tipo .marca { display: block; }
