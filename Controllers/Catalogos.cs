@@ -1,7 +1,8 @@
- using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Inventario.Models;
 using Inventario.Services;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Inventario.Controllers;
 
@@ -41,6 +42,7 @@ public class CatalogosController : Controller
         return View(categorias);
     }
 
+    [Authorize(Roles = "Administrador")]
     [HttpPost]
     public IActionResult AgregarCategoria(Categoria categoria, IFormFile? imagen)
     {

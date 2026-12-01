@@ -3,9 +3,11 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using Inventario.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Inventario.Controllers;
 
+[AllowAnonymous]
 public class LoginController : Controller
 {
     public IActionResult Index()
@@ -26,7 +28,8 @@ public class LoginController : Controller
         {
             new Claim(ClaimTypes.NameIdentifier, modelo.usu_id.ToString()),
             new Claim(ClaimTypes.Name, modelo.usu_nombre),
-            new Claim("RolId", modelo.usu_rol.ToString())
+            new Claim("RolId", modelo.usu_rol.ToString()),
+            new Claim(ClaimTypes.Role, modelo.usu_rolnombre)
         };
 
         var identidad = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);

@@ -1,11 +1,14 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Inventario.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Inventario.Controllers;
 
 public class HomeController : Controller
 {
+
+    [AllowAnonymous]
     public IActionResult Index()
     {
         Categoria categoria = new Categoria();
@@ -18,11 +21,15 @@ public class HomeController : Controller
         return View();
     }
 
+
+    [AllowAnonymous]
     public IActionResult Nosotros()
     {
         return View();
     }   
 
+
+    [AllowAnonymous]    
     public IActionResult Privacy()
     {
         return View();

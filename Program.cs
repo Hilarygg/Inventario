@@ -1,10 +1,20 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
     
 // Add services to the container.
-builder.Services.AddControllersWithViews();
-builder.Services.AddAuthentication("Cookies").AddCookie("Cookies", o => o.LoginPath = "/Login");
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add(new Microsoft.AspNetCore.Mvc.Authorization.AuthorizeFilter());
+});
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/Login/Index";
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+        options.SlidingExpiration = true;
+    });
 builder.Services.AddScoped<Inventario.Services.ImagenService>();
 
 var app = builder.Build();

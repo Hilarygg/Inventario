@@ -21,29 +21,33 @@ public class MenuViewComponent : ViewComponent
 
         var menus = new List<Menu>();
 
-        // Con sesión: menús del rol. Sin sesión: solo los marcados como públicos.
-        string sql = autenticado
-            ? @"SELECT m.men_id, m.men_nombre, m.men_ruta, m.men_icono, m.men_orden, m.men_padre
-                FROM Menu m
-                INNER JOIN RolMenu rm ON rm.romen_menu = m.men_id
-                WHERE rm.romen_rol = @rolId
-                  AND rm.romen_puedeVer = 1
-                  AND m.men_activo = 1
-                ORDER BY m.men_orden"
-            : @"SELECT men_id, men_nombre, men_ruta, men_icono, men_orden, men_padre
-                FROM Menu
-                WHERE men_publico = 1
-                  AND men_activo = 1
-                ORDER BY men_orden";
+        // Sin sesión rolId = 0 (no existe en RolMenu): solo salen los públicos.
+        // Con sesión salen los públicos más los del rol, siempre con sus padres.
+        int rolId = 0;
+        if (autenticado)
+            int.TryParse(UserClaimsPrincipal.FindFirst("RolId")?.Value, out rolId);
+
+        string sql = @"
+            WITH visibles AS (
+                SELECT m.men_id FROM Menu m
+                WHERE m.men_activo = 1
+                  AND (m.men_publico = 1
+                       OR EXISTS (SELECT 1 FROM RolMenu rm
+                                  WHERE rm.romen_menu = m.men_id
+                                    AND rm.romen_rol = @rolId
+                                    AND rm.romen_puedeVer = 1))
+            )
+            SELECT men_id, men_nombre, men_ruta, men_icono, men_orden, men_padre
+            FROM Menu
+            WHERE men_activo = 1
+              AND (men_id IN (SELECT men_id FROM visibles)
+                   OR men_id IN (SELECT m.men_padre FROM Menu m
+                                 WHERE m.men_id IN (SELECT men_id FROM visibles)))
+            ORDER BY men_orden";
 
         await using var conn = new SqlConnection(_connectionString);
         await using var cmd = new SqlCommand(sql, conn);
-
-        if (autenticado)
-        {
-            int.TryParse(UserClaimsPrincipal.FindFirst("RolId")?.Value, out var rolId);
-            cmd.Parameters.Add("@rolId", SqlDbType.Int).Value = rolId;
-        }
+        cmd.Parameters.Add("@rolId", SqlDbType.Int).Value = rolId;
 
         await conn.OpenAsync();
         await using var reader = await cmd.ExecuteReaderAsync();
@@ -59,6 +63,10 @@ public class MenuViewComponent : ViewComponent
                 men_padre  = reader.IsDBNull(5) ? null : reader.GetInt32(5)
             });
         }
+
+        // Con sesión, el Inicio público se oculta para no ver dos "Inicio"
+        if (autenticado)
+            menus.RemoveAll(m => m.men_ruta == "/Home/Index");
 
         var porPadre = menus.ToLookup(m => m.men_padre);
 
@@ -76,6 +84,6 @@ public class MenuViewComponent : ViewComponent
 
         var arbol = Construir(null);
 
-    return View($"~/Views/Menu/{vista}.cshtml", arbol);
+        return View($"~/Views/Menu/{vista}.cshtml", arbol);
     }
 }

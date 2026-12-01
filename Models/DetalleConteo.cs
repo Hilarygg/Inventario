@@ -55,15 +55,15 @@ public class DetalleConteo : ConsultaBase
         if (detalleId.Length == 0 || detalleId.Length != contada.Length || contada.Any(c => c < 0))
             return false;
 
-        var sql = new StringBuilder("SET NOCOUNT ON; SET XACT_ABORT ON; BEGIN TRANSACTION;");
+        var sql = new StringBuilder("SET XACT_ABORT ON; BEGIN TRANSACTION;");
         var parametros = new Dictionary<string, object?>() { { "@Conteo", conteoId } };
 
         for (int i = 0; i < detalleId.Length; i++)
         {
             sql.Append($@"
-                UPDATE DetalleConteo
-                SET det_cantidadContada = @C{i}, det_diferencia = @C{i} - det_cantidadSistema
-                WHERE det_id = @D{i} AND det_conteoinventario = @Conteo;");
+            UPDATE DetalleConteo
+            SET det_cantidadContada = @C{i}
+            WHERE det_id = @D{i} AND det_conteoinventario = @Conteo;");
             parametros[$"@D{i}"] = detalleId[i];
             parametros[$"@C{i}"] = contada[i];
         }
