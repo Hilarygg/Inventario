@@ -1,0 +1,347 @@
+@model List<Inventario.Models.Producto>
+
+@{
+    ViewData["Title"] = "Nueva venta";
+var catalogo = Model.ToDictionary(p => p.prod_id, p => new { nombre = p.prod_nombre, contenido = p.prod_contenido, unidad = p.prod_unidad?.uni_abreviatura, imagen = p.prod_imagen, precio = p.prod_precio, codigo = p.prod_codigo });
+    var metodos = new[] { "Efectivo", "Tarjeta", "Transferencia", "Otro" };
+}
+
+@if (TempData["Exito"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>@TempData["Exito"]
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+    </div>
+}
+
+<!-- ENCABEZADO -->
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4 pb-3 border-bottom border-success">
+
+    <div class="flex-grow-1">
+
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item">
+                    <a href="@Url.Action("Panel", "Home")" class="text-success text-decoration-none">
+                        <i class="bi bi-house-fill me-1"></i>Inicio
+                    </a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">Ventas</li>
+            </ol>
+        </nav>
+
+        <div class="d-flex align-items-center gap-3">
+            <i class="bi bi-cart-fill text-success" style="font-size: 2.5rem;"></i>
+
+            <div>
+                <h1 class="fw-bold mb-0 titulo-catalogo">Nueva Venta</h1>
+                <p class="text-muted mb-0">Registra los productos y completa la venta.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- INFORMACIÓN DE LA VENTA -->
+    <div class="card resumen-compra px-3 py-2 shadow-sm mt-0" style="width: 310px;">
+
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <i class="bi bi-info-circle text-success"></i>
+            <span class="fw-bold small">Información venta</span>
+        </div>
+
+        <div class="small">
+
+            <div class="d-flex justify-content-between mb-1">
+                <span class="text-muted">Folio:</span>
+                <span class="fw-semibold">@ViewBag.Folio</span>
+            </div>
+
+            <div class="d-flex justify-content-between mb-1">
+                <span class="text-muted">Fecha:</span>
+                <span class="fw-semibold">@DateTime.Now.ToString("dd/MM/yyyy HH:mm")</span>
+            </div>
+
+            <div class="d-flex justify-content-between mb-1">
+                <span class="text-muted">Sucursal:</span>
+                <span class="fw-semibold text-end">@ViewBag.Sucursal</span>
+            </div>
+
+            <div class="d-flex justify-content-between">
+                <span class="text-muted">Usuario:</span>
+                <span class="fw-semibold">@User.Identity?.Name</span>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+@using (Html.BeginForm("Guardar", "Ventas", FormMethod.Post, new { id = "formVenta" }))
+{
+    <div id="avisoScan" class="alert alert-warning py-2 d-none"></div>
+
+    <div class="card panel-verde">
+        <div class="panel-verde-header d-flex justify-content-between align-items-center">
+            <span class="fw-bold fs-5"><i class="bi bi-cart-fill me-2"></i>Productos en la Venta</span>
+            <small><i class="bi bi-upc-scan me-1"></i>Escanea un código de barras</small>
+        </div>
+
+        <table class="table align-middle mb-0">
+            <thead class="table-success">
+                <tr>
+                    <th style="width: 10%;">Producto</th>
+                    <th style="width: 10%;">Precio unitario</th>
+                    <th style="width: 10%;">Cantidad</th>
+                    <th style="width: 15%;">Subtotal</th>
+                    <th style="width: 10%;">Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="filas">
+                <tr id="filaAgregar">
+                    <td colspan="5" class="p-2">
+                        <button type="button" class="btn btn-outline-success w-100"
+                                style="border-style: dashed; border-width: 2px;"
+                                data-bs-toggle="modal" data-bs-target="#modalSeleccionar">
+                            <i class="bi bi-plus-lg me-1"></i>Agregar producto sin código de barras
+                        </button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="p-3 border-top">
+            <div class="ms-auto" style="max-width: 360px;">
+                <div class="d-flex justify-content-between border-top mt-2 pt-2">
+                    <span class="fw-bold fs-4">Total</span>
+                    <span id="total" class="fw-bold fs-3 verde">$0.00</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mt-1 justify-content-end">
+        <div class="col-sm-4 col-xl-3">
+            <button type="button" class="btn btn-outline-success w-100 py-3" onclick="cancelarVenta()">
+                <i class="bi bi-trash me-2"></i>Cancelar Venta
+            </button>
+        </div>
+        <div class="col-sm-4 col-xl-3">
+            <button type="button" class="btn btn-verde w-100 py-3" onclick="abrirPago()">
+                <i class="bi bi-check-lg me-2"></i>Finalizar Venta
+            </button>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalPago" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title"><i class="bi bi-credit-card-2-front me-2"></i>Método de pago</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body px-4">
+                    <div class="text-center mb-3">
+                        <div class="text-muted">Total a cobrar</div>
+                        <div id="totalPago" class="fs-1 fw-bold verde">$0.00</div>
+                    </div>
+
+                    <div class="row row-cols-2 g-2 mb-3">
+                        @for (int i = 0; i < metodos.Length; i++)
+                        {
+                            <div class="col">
+                                <div class="form-check">
+                                    @Html.RadioButton("metodoPago", metodos[i], i == 0, new { @class = "form-check-input", id = "pago" + i, onchange = "actualizarCambio()" })
+                                    <label class="form-check-label" for="pago@(i)">@metodos[i]</label>
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    <div id="bloqueEfectivo">
+                        <label class="form-label text-dark fw-semibold">Monto recibido</label>
+                        <div class="input-group mb-3">
+                            <span class="input-group-text">$</span>
+                            <input type="number" id="montoRecibido" name="montoRecibido" class="form-control text-end"
+                                   min="0" step="0.01" oninput="actualizarCambio()" />
+                        </div>
+
+                        <label class="form-label text-dark fw-semibold">Cambio</label>
+                        <input type="text" id="cambio" class="form-control text-end fw-bold fs-4 bg-success-subtle" value="$0.00" disabled />
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" id="btnConfirmar" class="btn btn-verde">
+                        <i class="bi bi-check-lg me-1"></i>Confirmar venta
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="modal fade" id="modalSeleccionar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-md">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-box-seam me-2"></i>Seleccionar producto</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            @await Html.PartialAsync("SeleccionarProducto", Model)
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const catalogo = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(catalogo));
+    const porCodigo = {};
+    Object.entries(catalogo).forEach(([id, p]) => { if (p.codigo) porCodigo[p.codigo.trim()] = id; });
+
+    const IVA = 0.16;
+    const tbody = document.getElementById('filas');
+    const dinero = n => '$' + n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    let total = 0;
+
+    function mostrarAviso(texto) {
+        const aviso = document.getElementById('avisoScan');
+        aviso.textContent = texto;
+        aviso.classList.remove('d-none');
+        setTimeout(() => aviso.classList.add('d-none'), 3000);
+    }
+
+    function agregar(id) {
+        const p = catalogo[id];
+        if (!p) return;
+
+        const existente = tbody.querySelector('tr[data-id="' + id + '"]');
+        if (existente) { cambiarCantidad(existente, 1); return; }
+
+        const foto = p.imagen
+            ? '<img src="/Images/Productos/' + encodeURIComponent(p.imagen) + '" class="img-producto" alt="" />'
+            : '<i class="bi bi-image text-secondary fs-4"></i>';
+
+        const tr = document.createElement('tr');
+        tr.dataset.id = id;
+        tr.dataset.precio = p.precio;
+        tr.innerHTML =
+            '<td class="text-start"><div class="d-flex align-items-center gap-2">' + foto +
+            '<div><span class="nombre fw-semibold"></span> <span class="contenido text-muted"></span></div></div></td>' +
+            '<td>' + dinero(p.precio) + '</td>' +
+            '<td><div class="input-group input-group-sm mx-auto" style="max-width:150px">' +
+                '<button type="button" class="btn btn-outline-secondary menos">−</button>' +
+                '<input type="text" name="cantidad" class="form-control text-center cantidad" value="1" readonly />' +
+                '<button type="button" class="btn btn-outline-secondary mas">+</button></div>' +
+                '<input type="hidden" name="productoId" value="' + id + '" /></td>' +
+            '<td class="subtotal fw-semibold"></td>' +
+            '<td><button type="button" class="btn btn-sm btn-danger quitar"><i class="bi bi-trash-fill"></i></button></td>';
+
+        tr.querySelector('.nombre').textContent = p.nombre;
+        tr.querySelector('.contenido').textContent = p.contenido ? p.contenido + ' ' + (p.unidad || '') : '';
+
+        tbody.insertBefore(tr, document.getElementById('filaAgregar'));
+        recalcular();
+    }
+
+    function cambiarCantidad(tr, delta) {
+        const c = tr.querySelector('.cantidad');
+        c.value = Math.max(1, (parseInt(c.value) || 1) + delta);
+        recalcular();
+    }
+
+    function recalcular() {
+        let subtotal = 0;
+        tbody.querySelectorAll('tr[data-id]').forEach(tr => {
+            const sub = Math.round(parseFloat(tr.dataset.precio) * parseInt(tr.querySelector('.cantidad').value) * 100) / 100;
+            tr.querySelector('.subtotal').textContent = dinero(sub);
+            subtotal += sub;
+        });
+
+        total = Math.round((subtotal) * 100) / 100;
+
+        document.getElementById('total').textContent = dinero(total);
+    }
+
+    tbody.addEventListener('click', e => {
+        const tr = e.target.closest('tr[data-id]');
+        if (!tr) return;
+        if (e.target.closest('.mas')) cambiarCantidad(tr, 1);
+        else if (e.target.closest('.menos')) cambiarCantidad(tr, -1);
+        else if (e.target.closest('.quitar')) { tr.remove(); recalcular(); }
+        document.activeElement.blur();
+    });
+
+    // Lector de código de barras: escribe el código muy rápido y termina con Enter
+    let buffer = '', temporizador;
+    document.addEventListener('keydown', e => {
+        if (document.querySelector('.modal.show')) return;
+        if (e.target.matches('input, textarea, select')) return;
+
+        if (e.key === 'Enter') {
+            if (buffer.length >= 3) {
+                e.preventDefault();
+                const id = porCodigo[buffer];
+                if (id) agregar(id); else mostrarAviso('Código no encontrado: ' + buffer);
+            }
+            buffer = '';
+            return;
+        }
+        if (e.key.length === 1) {
+            buffer += e.key;
+            clearTimeout(temporizador);
+            temporizador = setTimeout(() => buffer = '', 150);
+        }
+    });
+
+    function elegirProducto(boton) {
+        agregar(boton.dataset.id);
+    }
+
+    function cancelarVenta() {
+        if (!tbody.querySelector('tr[data-id]')) return;
+        if (!confirm('¿Cancelar la venta y vaciar los productos?')) return;
+        tbody.querySelectorAll('tr[data-id]').forEach(tr => tr.remove());
+        recalcular();
+    }
+
+    function abrirPago() {
+        if (!tbody.querySelector('tr[data-id]')) {
+            mostrarAviso('Agrega al menos un producto a la venta.');
+            return;
+        }
+        document.getElementById('totalPago').textContent = dinero(total);
+        document.getElementById('montoRecibido').value = total.toFixed(2);
+        actualizarCambio();
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalPago')).show();
+    }
+
+    function actualizarCambio() {
+        const efectivo = document.getElementById('pago0').checked;
+        const monto = document.getElementById('montoRecibido');
+
+        document.getElementById('bloqueEfectivo').classList.toggle('d-none', !efectivo);
+        if (!efectivo) monto.value = total.toFixed(2);
+
+        const recibido = parseFloat(monto.value) || 0;
+        const cambio = Math.round((recibido - total) * 100) / 100;
+        document.getElementById('cambio').value = dinero(Math.max(cambio, 0));
+        document.getElementById('btnConfirmar').disabled = recibido < total;
+    }
+
+    document.getElementById('modalPago').addEventListener('shown.bs.modal', () => {
+        const monto = document.getElementById('montoRecibido');
+        if (!monto.closest('.d-none')) monto.select();
+    });
+
+    document.getElementById('formVenta').addEventListener('submit', e => {
+        document.getElementById('btnConfirmar').disabled = true;
+    });
+
+    recalcular();
+</script>
+}

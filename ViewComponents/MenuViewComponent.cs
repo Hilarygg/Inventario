@@ -29,13 +29,20 @@ public class MenuViewComponent : ViewComponent
 
         string sql = @"
             WITH visibles AS (
-                SELECT m.men_id FROM Menu m
+                SELECT m.men_id
+                FROM Menu m
                 WHERE m.men_activo = 1
-                  AND (m.men_publico = 1
-                       OR EXISTS (SELECT 1 FROM RolMenu rm
-                                  WHERE rm.romen_menu = m.men_id
-                                    AND rm.romen_rol = @rolId
-                                    AND rm.romen_puedeVer = 1))
+                AND m.men_mostrarSidebar = 1
+                AND (
+                        m.men_publico = 1
+                        OR EXISTS (
+                            SELECT 1
+                            FROM RolMenu rm
+                            WHERE rm.romen_menu = m.men_id
+                            AND rm.romen_rol = @rolId
+                            AND rm.romen_puedeVer = 1
+                        )
+                )
             )
             SELECT men_id, men_nombre, men_ruta, men_icono, men_orden, men_padre
             FROM Menu

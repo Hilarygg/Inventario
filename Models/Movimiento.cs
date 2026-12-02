@@ -17,5 +17,28 @@ public class Movimiento : ConsultaBase
     public Sucursal? mov_sucursal { get; set; }
     public Venta? mov_venta { get; set; }
 
-    
+    public List<Movimiento> MostrarMovimientos()
+    {
+        string query = @"SELECT 
+                        m.mov_id, m.mov_tipo, m.mov_cantidad, m.mov_stockAnterior, m.mov_stockNuevo, m.mov_fecha
+                        u.usu_id, u.usu_username, s.suc_id, s.suc_nombre
+                        FROM Movimineto m
+                        INNER JOIN Usuario ";
+
+        SqlDataReader reader = null!;
+        List<Movimiento> lista = new List<Movimiento>();
+        ConsultaDB(ref reader, query);
+
+        while(reader.Read())
+        {
+            lista.Add(new Movimiento
+            {
+                mov_id = reader.GetInt32(0),
+                mov_tipo = reader.GetString(1),
+                mov_cantidad = reader.GetInt32(2),
+            });
+        }
+        return lista;
+
+    }
 }

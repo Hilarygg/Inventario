@@ -264,3 +264,6 @@ body {
 .tarjeta-tipo .marca { position: absolute; top: .5rem; right: .6rem; color: #1e5a3a; display: none; }
 .btn-check:checked + .tarjeta-tipo { background: #e8f5e4; border-color: #1e5a3a; }
 .btn-check:checked + .tarjeta-tipo .marca { display: block; }
+
+.table { table-layout: fixed; }
+.table th:first-child { width: 120px; }
