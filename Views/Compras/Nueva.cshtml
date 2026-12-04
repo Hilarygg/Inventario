@@ -1,20 +1,35 @@
+
 @model List<Inventario.Models.Producto>
 
 @{
     ViewData["Title"] = "Compras";
-    var imagenes = Model.ToDictionary(p => p.prod_id, p => p.prod_imagen);
+
+    var catalogo = Model.ToDictionary(
+        p => p.prod_id,
+        p => new
+        {
+            nombre = p.prod_nombre,
+            contenido = p.prod_contenido,
+            unidad = p.prod_unidad?.uni_abreviatura,
+            imagen = p.prod_imagen,
+            costo = p.prod_costo
+        }
+    );
 }
 
 @if (TempData["Exito"] != null)
 {
     <div class="alert alert-success alert-dismissible fade show" role="alert">
         <i class="bi bi-check-circle-fill me-2"></i>@TempData["Exito"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
 }
+
 @if (TempData["Error"] != null)
 {
     <div class="alert alert-danger alert-dismissible fade show" role="alert">
         <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
 }
 
@@ -37,69 +52,114 @@
             <p class="text-muted mb-0">Registra los tickets de compra de productos.</p>
         </div>
     </div>
-    @using (Html.BeginForm("Crear", "Catalogos", FormMethod.Get, new { @class = "m-0" }))
-    {
-        <button type="button" class="btn-agregar" data-bs-toggle="modal" data-bs-target="#modalSeleccionar">
-            <span class="btn-agregar-icono"><i class="bi bi-plus-lg"></i></span>
-            Agregar producto
-        </button>
-    }
+
+    <button type="button"
+            class="btn-agregar"
+            data-bs-toggle="modal"
+            data-bs-target="#modalSeleccionar">
+        <span class="btn-agregar-icono">
+            <i class="bi bi-plus-lg"></i>
+        </span>
+        Agregar producto
+    </button>
 </div>
 
 @using (Html.BeginForm("Guardar", "Compras", FormMethod.Post, new { id = "formCompra" }))
 {
+    @Html.AntiForgeryToken()
+
     <div class="card panel-verde mb-3">
         <div class="panel-verde-header">
-            <span class="fw-bold"><i class="bi bi-card-checklist me-2"></i>Datos de la compra</span>
+            <span class="fw-bold">
+                <i class="bi bi-card-checklist me-2"></i>Datos de la compra
+            </span>
         </div>
+
         <div class="p-3">
             <div class="row g-3">
+
                 <div class="col-md-3">
                     <label class="form-label text-dark fw-semibold">Proveedor *</label>
-                    @Html.DropDownList("proveedor", (SelectList)ViewBag.Proveedores, "Selecciona un proveedor...", new { @class = "form-select", required = "required" })
+                    @Html.DropDownList(
+                        "proveedor",
+                        (SelectList)ViewBag.Proveedores,
+                        "Selecciona un proveedor...",
+                        new { @class = "form-select", required = "required", id = "proveedor" }
+                    )
                 </div>
+
                 <div class="col-md-3">
                     <label class="form-label text-dark fw-semibold">Sucursal *</label>
-                    @Html.DropDownList("sucursal", (SelectList)ViewBag.Sucursal, "Selecciona una sucursal...", new { @class = "form-select", required = "required" })
+                    @Html.DropDownList(
+                        "sucursal",
+                        (SelectList)ViewBag.Sucursal,
+                        "Selecciona una sucursal...",
+                        new { @class = "form-select", required = "required", id = "sucursal" }
+                    )
                 </div>
+
                 <div class="col-md-2">
                     <label class="form-label text-dark fw-semibold">Fecha de compra *</label>
-                    @Html.TextBox("fecha", DateTime.Today.ToString("yyyy-MM-dd"), new { @class = "form-control", type = "date", required = "required" })
+                    @Html.TextBox(
+                        "fecha",
+                        DateTime.Today.ToString("yyyy-MM-dd"),
+                        new { @class = "form-control", type = "date", required = "required", id = "fecha" }
+                    )
                 </div>
+
                 <div class="col-md-2">
                     <label class="form-label text-dark fw-semibold">Folio de compra</label>
-                    <input type="text" id="folio" class="form-control bg-light" value="@ViewBag.Folio" disabled />
+                    <input type="text"
+                           id="folio"
+                           class="form-control bg-light"
+                           value="@ViewBag.Folio"
+                           disabled />
                     <div class="form-text">Se confirma al guardar.</div>
                 </div>
+
                 <div class="col-md-2">
                     <label class="form-label text-dark fw-semibold">Usuario</label>
-                    <input type="text" class="form-control" value="@User.Identity?.Name" disabled />
+                    <input type="text"
+                           class="form-control"
+                           value="@User.Identity?.Name"
+                           disabled />
                 </div>
+
             </div>
         </div>
     </div>
 
     <div class="row g-3">
+
         <div class="col-xl-9">
             <div class="card panel-verde">
                 <div class="panel-verde-header">
-                    <span class="fw-bold"><i class="bi bi-box-seam me-2"></i>Productos del ticket</span>
+                    <span class="fw-bold">
+                        <i class="bi bi-box-seam me-2"></i>Productos del ticket
+                    </span>
                 </div>
+
                 <div class="p-3">
-                    <table class="table align-middle mb-0">
-                        <thead class="table-success">
-                            <tr>
-                                <th>Imagen</th>
-                                <th>Producto</th>
-                                <th>Costo unitario</th>
-                                <th>Cantidad</th>
-                                <th>Subtotal</th>
-                                <th>Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody id="filas"></tbody>
-                    </table>
-                    <p id="sinProductos" class="text-center text-muted my-4">Aún no has agregado productos.</p>
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead class="table-success">
+                                <tr>
+                                    <th>Imagen</th>
+                                    <th>Producto</th>
+                                    <th>Costo unitario</th>
+                                    <th style="width: 140px;">Cantidad</th>
+                                    <th>Subtotal</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="filas"></tbody>
+                        </table>
+                    </div>
+
+                    <p id="sinProductos" class="text-center text-muted my-4">
+                        Aún no has agregado productos.
+                    </p>
 
                     <div class="d-flex justify-content-end align-items-center gap-3 pt-3 border-top">
                         <span class="fw-bold fs-5">Total:</span>
@@ -111,137 +171,379 @@
 
         <div class="col-xl-3">
             <div class="card resumen-compra p-3">
-                <h6 class="fw-bold text-success mb-3"><i class="bi bi-info-circle-fill me-2"></i>Resumen</h6>
+                <h6 class="fw-bold text-success mb-3">
+                    <i class="bi bi-info-circle-fill me-2"></i>Resumen
+                </h6>
+
                 <dl class="row small mb-3">
-                    <dt class="col-5">Folio:</dt><dd class="col-7 fw-semibold" id="resFolio">—</dd>
-                    <dt class="col-5">Fecha:</dt><dd class="col-7 fw-semibold" id="resFecha">—</dd>
-                    <dt class="col-5">Proveedor:</dt><dd class="col-7 fw-semibold" id="resProveedor">—</dd>
-                    <dt class="col-5">Sucursal:</dt><dd class="col-7 fw-semibold" id="resSucursal">—</dd>
-                    <dt class="col-5">Usuario:</dt><dd class="col-7 fw-semibold">@User.Identity?.Name</dd>
+                    <dt class="col-5">Folio:</dt>
+                    <dd class="col-7 fw-semibold" id="resFolio">—</dd>
+
+                    <dt class="col-5">Fecha:</dt>
+                    <dd class="col-7 fw-semibold" id="resFecha">—</dd>
+
+                    <dt class="col-5">Proveedor:</dt>
+                    <dd class="col-7 fw-semibold" id="resProveedor">—</dd>
+
+                    <dt class="col-5">Sucursal:</dt>
+                    <dd class="col-7 fw-semibold" id="resSucursal">—</dd>
+
+                    <dt class="col-5">Usuario:</dt>
+                    <dd class="col-7 fw-semibold">@User.Identity?.Name</dd>
                 </dl>
+
                 <button type="submit" class="btn btn-verde w-100">
                     <i class="bi bi-floppy me-1"></i>Guardar compra
                 </button>
             </div>
         </div>
+
     </div>
 }
 
+<!-- MODAL PARA SELECCIONAR PRODUCTOS -->
 <div class="modal fade" id="modalSeleccionar" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-scrollable modal-md">
         <div class="modal-content">
+
             <div class="modal-header bg-success text-white">
-                <h5 class="modal-title"><i class="bi bi-box-seam me-2"></i>Seleccionar producto</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <h5 class="modal-title">
+                    <i class="bi bi-box-seam me-2"></i>Seleccionar producto
+                </h5>
+
+                <button type="button"
+                        class="btn-close btn-close-white"
+                        data-bs-dismiss="modal">
+                </button>
             </div>
-            @await Html.PartialAsync("SeleccionarProducto", Model)
+
+            <div class="modal-body p-3">
+
+                <div class="input-group input-group-sm mb-3">
+                    <span class="input-group-text bg-white">
+                        <i class="bi bi-search"></i>
+                    </span>
+
+                    <input type="text"
+                           id="buscarProducto"
+                           class="form-control"
+                           placeholder="Buscar producto..."
+                           oninput="filtrarProductos(this.value)" />
+                </div>
+
+                <ul class="list-group list-group-flush" id="listaSeleccion">
+
+                    @foreach (var p in Model)
+                    {
+                        <li class="list-group-item d-flex align-items-center gap-2 px-2 py-2"
+                            data-nombre="@((p.prod_nombre ?? "").ToLowerInvariant())">
+
+                            <div class="imagen-producto">
+                                @if (!string.IsNullOrEmpty(p.prod_imagen))
+                                {
+                                    <img src="/Images/Productos/@p.prod_imagen"
+                                         alt="@p.prod_nombre" />
+                                }
+                                else
+                                {
+                                    <i class="bi bi-image text-secondary"></i>
+                                }
+                            </div>
+
+                            <div class="flex-grow-1 overflow-hidden">
+                                <div class="fw-semibold text-truncate">
+                                    @p.prod_nombre
+                                </div>
+
+                                <small class="text-muted">
+                                    @p.prod_contenido @p.prod_unidad?.uni_abreviatura
+                                </small>
+
+                                <div>
+                                    <span class="badge rounded-pill cat-@(p.prod_categoria?.cat_id % 6)">
+                                        @p.prod_categoria?.cat_nombre
+                                    </span>
+                                </div>
+                            </div>
+
+                            <button type="button"
+                                    class="btn btn-outline-success btn-sm flex-shrink-0"
+                                    data-id="@p.prod_id"
+                                    data-bs-dismiss="modal"
+                                    onclick="elegirProducto(this)">
+
+                                <i class="bi bi-check2 me-1"></i>
+                                Seleccionar
+                            </button>
+
+                        </li>
+                    }
+
+                </ul>
+
+                @if (!Model.Any())
+                {
+                    <p class="text-center text-muted my-3">
+                        No hay productos registrados.
+                    </p>
+                }
+
+            </div>
         </div>
     </div>
 </div>
 
-@section Scripts {
-<script>
-    const imagenes = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(imagenes));
-    const tbody = document.getElementById('filas');
-    const dinero = n => '$' + n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-    function elegirProducto(boton) {
-    const id = boton.dataset.id;
-    const existente = tbody.querySelector('tr[data-id="' + id + '"]');
-
-    if (existente) {
-        const c = existente.querySelector('.cantidad');
-        c.value = (parseFloat(c.value) || 0) + 1;
-        recalcular();
-        return;
+<style>
+    .imagen-producto {
+        width: 42px;
+        height: 42px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f8f9fa;
+        border-radius: 8px;
     }
 
-    const foto = imagenes[id]
-        ? '<img src="/Images/Productos/' + imagenes[id] + '" class="img-producto" alt="" />'
-        : '<i class="bi bi-image text-secondary fs-4"></i>';
+    .imagen-producto img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        padding: 3px;
+    }
 
-    const tr = document.createElement('tr');
-    tr.dataset.id = id;
+    .imagen-producto i {
+        font-size: 1.4rem;
+    }
 
-    tr.innerHTML =
-        '<td>' + foto + '</td>' +
-        '<td>' +
-            '<div class="nombre fw-semibold"></div>' +
-            '<small class="contenido text-muted"></small>' +
-            '<small class="unidad text-muted"></small>' +
-        '</td>' +
-        '<td class="costo"></td>' +
-        '<td><input type="hidden" name="productoId" value="' + id + '" />' +
-        '<input type="hidden" name="costo" value="0" />' +
-        '<input type="number" name="cantidad" class="form-control text-center cantidad" value="1" min="1" step="1" required /></td>' +
-        '<td class="subtotal">$0.00</td>' +
-        '<td><button type="button" class="btn btn-danger btn-sm quitar"><i class="bi bi-trash-fill"></i></button></td>';
+    #listaSeleccion {
+        max-height: 320px;
+        overflow-y: auto;
+    }
 
-    const costo = parseFloat(boton.dataset.costo) || 0;
-    tr.querySelector('input[name="costo"]').value = costo;
+    #listaSeleccion .list-group-item {
+        border-bottom: 1px solid #eeeeee;
+    }
 
+    #listaSeleccion .list-group-item:last-child {
+        border-bottom: 0;
+    }
 
-    tr.querySelector('.nombre').textContent = boton.dataset.nombre;
-    tr.querySelector('.contenido').textContent = boton.dataset.contenido;
-    tr.querySelector('.unidad').textContent = boton.dataset.unidad;
+    .img-producto {
+        width: 45px;
+        height: 45px;
+        object-fit: contain;
+    }
+</style>
 
-    tr.querySelector('.costo').textContent = dinero(costo);
-    tr.querySelector('.costo').dataset.valor = costo;
+@section Scripts {
+<script>
+    // Catálogo de productos con sus costos e imágenes.
+    // El JSON conserva los valores numéricos con formato compatible con JavaScript.
+    const catalogo = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(catalogo));
 
-    tbody.appendChild(tr);
-    recalcular();
-}
+    const tbody = document.getElementById('filas');
 
+    const dinero = n => '$' + Number(n || 0).toLocaleString('es-MX', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+
+    // Agregar producto a la compra.
+    function elegirProducto(boton) {
+        const id = boton.dataset.id;
+        const producto = catalogo[id];
+
+        if (!producto) {
+            alert('No se encontró la información del producto.');
+            return;
+        }
+
+        const existente = tbody.querySelector('tr[data-id="' + id + '"]');
+
+        // Si ya existe, aumentar su cantidad.
+        if (existente) {
+            const inputCantidad = existente.querySelector('.cantidad');
+            inputCantidad.value = (parseInt(inputCantidad.value) || 0) + 1;
+
+            recalcular();
+            return;
+        }
+
+        const foto = producto.imagen
+            ? '<img src="/Images/Productos/' +
+                encodeURIComponent(producto.imagen) +
+                '" class="img-producto" alt="" />'
+            : '<i class="bi bi-image text-secondary fs-4"></i>';
+
+        const costo = Number(producto.costo) || 0;
+
+        const tr = document.createElement('tr');
+        tr.dataset.id = id;
+
+        tr.innerHTML =
+            '<td>' + foto + '</td>' +
+
+            '<td>' +
+                '<div class="nombre fw-semibold"></div>' +
+                '<small class="contenido text-muted"></small>' +
+                '<small class="unidad text-muted"></small>' +
+            '</td>' +
+
+            '<td class="costo"></td>' +
+
+            '<td>' +
+                '<input type="hidden" name="productoId" value="' + id + '" />' +
+                '<input type="hidden" name="costo" value="' + costo + '" />' +
+                '<input type="number" name="cantidad" ' +
+                    'class="form-control text-center cantidad" ' +
+                    'value="1" min="1" step="1" required />' +
+            '</td>' +
+
+            '<td class="subtotal">$0.00</td>' +
+
+            '<td>' +
+                '<button type="button" class="btn btn-danger btn-sm quitar">' +
+                    '<i class="bi bi-trash-fill"></i>' +
+                '</button>' +
+            '</td>';
+
+        tr.querySelector('.nombre').textContent = producto.nombre || '';
+        tr.querySelector('.contenido').textContent = producto.contenido || '';
+        tr.querySelector('.unidad').textContent = producto.unidad || '';
+
+        tr.querySelector('.costo').textContent = dinero(costo);
+        tr.querySelector('.costo').dataset.valor = costo;
+
+        tbody.appendChild(tr);
+
+        recalcular();
+    }
+
+    // Filtrar productos en el modal.
+    function filtrarProductos(texto) {
+        texto = texto.toLowerCase().trim();
+
+        document.querySelectorAll('#listaSeleccion li').forEach(li => {
+            const nombre = li.dataset.nombre || '';
+
+            li.classList.toggle(
+                'd-none',
+                !nombre.includes(texto)
+            );
+        });
+    }
+
+    // Calcular subtotales y total.
     function recalcular() {
         let total = 0;
 
         tbody.querySelectorAll('tr').forEach(tr => {
-            const cantidad = parseFloat(tr.querySelector('input[name="cantidad"]').value) || 0;
+            const inputCantidad = tr.querySelector('input[name="cantidad"]');
+
+            const cantidad = parseFloat(inputCantidad.value) || 0;
             const costo = parseFloat(tr.querySelector('.costo').dataset.valor) || 0;
 
-            const sub = cantidad * costo;
+            const subtotal = cantidad * costo;
 
-            tr.querySelector('.subtotal').textContent = dinero(sub);
-            total += sub;
+            tr.querySelector('.subtotal').textContent = dinero(subtotal);
+
+            total += subtotal;
         });
 
         document.getElementById('total').textContent = dinero(total);
-        document.getElementById('sinProductos').classList.toggle('d-none', tbody.children.length > 0);
+
+        document.getElementById('sinProductos')
+            .classList.toggle('d-none', tbody.children.length > 0);
     }
 
+    // Actualizar resumen de la compra.
     function actualizarResumen() {
-        const prov = document.getElementById('proveedor');
-        const suc = document.getElementById('sucursal');
-        const fecha = document.getElementById('fecha').value.split('-').reverse().join('/');
-        document.getElementById('resFolio').textContent = document.getElementById('folio').value || '—';
-        document.getElementById('resFecha').textContent = fecha || '—';
-        document.getElementById('resProveedor').textContent = prov.value ? prov.options[prov.selectedIndex].text : '—';
-        document.getElementById('resSucursal').textContent = suc.value ? suc.options[suc.selectedIndex].text : '—';
+        const proveedor = document.getElementById('proveedor');
+        const sucursal = document.getElementById('sucursal');
+        const fechaValor = document.getElementById('fecha').value;
+
+        const fecha = fechaValor
+            ? fechaValor.split('-').reverse().join('/')
+            : '—';
+
+        document.getElementById('resFolio').textContent =
+            document.getElementById('folio').value || '—';
+
+        document.getElementById('resFecha').textContent = fecha;
+
+        document.getElementById('resProveedor').textContent =
+            proveedor.value
+                ? proveedor.options[proveedor.selectedIndex].text
+                : '—';
+
+        document.getElementById('resSucursal').textContent =
+            sucursal.value
+                ? sucursal.options[sucursal.selectedIndex].text
+                : '—';
     }
 
-    tbody.addEventListener('input', recalcular);
-    tbody.addEventListener('click', e => {
-        if (e.target.closest('.quitar')) {
-            e.target.closest('tr').remove();
+    // Recalcular cuando cambie una cantidad.
+    tbody.addEventListener('input', function (e) {
+        if (e.target.classList.contains('cantidad')) {
             recalcular();
         }
     });
-    ['proveedor', 'sucursal', 'fecha'].forEach(id =>
-    document.getElementById(id).addEventListener('input', actualizarResumen));
 
-    document.getElementById('formCompra').addEventListener('submit', e => {
-        if (!tbody.children.length) {
-            e.preventDefault();
-            document.getElementById('sinProductos').classList.add('text-danger');
-            return;
+    // Eliminar productos.
+    tbody.addEventListener('click', function (e) {
+        const boton = e.target.closest('.quitar');
+
+        if (boton) {
+            boton.closest('tr').remove();
+            recalcular();
         }
-        e.target.querySelector('button[type="submit"]').disabled = true;
     });
 
-    setTimeout(() => document.querySelectorAll('.alert').forEach(a =>
-    bootstrap.Alert.getOrCreateInstance(a).close()), 4000);
+    // Actualizar resumen cuando cambien los datos.
+    ['proveedor', 'sucursal', 'fecha'].forEach(id => {
+        document.getElementById(id).addEventListener('change', actualizarResumen);
+    });
 
+    // Validar antes de guardar.
+    document.getElementById('formCompra').addEventListener('submit', function (e) {
+
+        if (!tbody.children.length) {
+            e.preventDefault();
+
+            document.getElementById('sinProductos').classList.add('text-danger');
+
+            alert('Debes agregar al menos un producto a la compra.');
+
+            return;
+        }
+
+        const cantidades = tbody.querySelectorAll('input[name="cantidad"]');
+
+        for (const input of cantidades) {
+            const cantidad = parseInt(input.value);
+
+            if (!Number.isInteger(cantidad) || cantidad <= 0) {
+                e.preventDefault();
+
+                alert('Todas las cantidades deben ser mayores que cero.');
+
+                input.focus();
+                return;
+            }
+        }
+
+        this.querySelector('button[type="submit"]').disabled = true;
+    });
+
+    // Cerrar alertas automáticamente.
+    setTimeout(() => {
+        document.querySelectorAll('.alert').forEach(alerta => {
+            bootstrap.Alert.getOrCreateInstance(alerta).close();
+        });
+    }, 4000);
 
     actualizarResumen();
+    recalcular();
 </script>
 }

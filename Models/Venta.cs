@@ -22,17 +22,11 @@ public class Venta : ConsultaBase
     public Sucursal? ven_sucursal { get; set; }
     public Usuario? ven_usuario { get; set; }
 
-
-    // =========================================================
-    // GENERAR SIGUIENTE FOLIO
-    // =========================================================
-
     public string SiguienteFolio()
     {
-        string query = @"
-            SELECT TOP 1 ven_folio
-            FROM Venta
-            ORDER BY ven_id DESC";
+        string query = @"SELECT TOP 1 ven_folio
+                        FROM Venta
+                        ORDER BY ven_id DESC";
 
         SqlDataReader reader = null!;
         string folio = "VEN-000000";
@@ -55,41 +49,19 @@ public class Venta : ConsultaBase
         return $"VEN-{ultimo + 1:D6}";
     }
 
-
-    // =========================================================
-    // MOSTRAR VENTAS
-    // =========================================================
-
     public List<Venta> MostrarVentas()
     {
-        string query = @"
-            SELECT
-                v.ven_id,
-                v.ven_folio,
-                v.ven_fecha,
-                v.ven_subtotal,
-                v.ven_impuesto,
-                v.ven_total,
-                v.ven_montoRecibido,
-                v.ven_cambio,
-                v.ven_estado,
-                v.ven_metodoPago,
-
-                s.suc_id,
-                s.suc_nombre,
-
-                u.usu_id,
-                u.usu_username
-
-            FROM Venta v
-
-            INNER JOIN Sucursal s
-                ON s.suc_id = v.ven_sucursal
-
-            INNER JOIN Usuario u
-                ON u.usu_id = v.ven_usuario
-
-            ORDER BY v.ven_id DESC";
+        string query = @"SELECT
+                            v.ven_id, v.ven_folio, v.ven_fecha, v.ven_subtotal, v.ven_impuesto, v.ven_total,
+                            v.ven_montoRecibido, v.ven_cambio, v.ven_estado,
+                            m.met_id, m.met_nombre,
+                            s.suc_id, s.suc_nombre,
+                            u.usu_id, u.usu_username
+                        FROM Venta v
+                        LEFT JOIN MetodoPago m ON m.met_id = v.ven_metodoPago
+                        INNER JOIN Sucursal s ON s.suc_id = v.ven_sucursal
+                        INNER JOIN Usuario u ON u.usu_id = v.ven_usuario
+                        ORDER BY v.ven_id DESC";
 
         SqlDataReader reader = null!;
         List<Venta> lista = new();
@@ -111,7 +83,7 @@ public class Venta : ConsultaBase
                     ven_montoRecibido = reader.GetDecimal(6),
                     ven_cambio = reader.GetDecimal(7),
                     ven_estado = reader.GetString(8),
-                    ven_metodoPago = new MetodoPago()
+                    ven_metodoPago = reader.IsDBNull(9) ? null : new MetodoPago()
                     {
                         met_id = reader.GetInt32(9),
                         met_nombre = reader.GetString(10)
@@ -145,16 +117,11 @@ public class Venta : ConsultaBase
 
     // Devuelve el folio de la venta guardada o el motivo del error.
     public (string? folio, string? error) GuardarVenta(
-        int[] productoId,
-        int[] cantidad,
-        string metodoPago,
-        decimal montoRecibido)
+    int[] productoId,
+    decimal[] cantidad,
+    string metodoPago,
+    decimal montoRecibido)
     {
-        var metodos = new[]
-        {
-            "Efectivo",
-            "Tarjeta",
-        };
 
         // -----------------------------------------------------
         // VALIDACIONES
@@ -172,12 +139,10 @@ public class Venta : ConsultaBase
         {
             return (null, "Los productos y cantidades deben ser válidos.");
         }
-
-        if (!metodos.Contains(metodoPago))
+        if (string.IsNullOrWhiteSpace(metodoPago))
         {
-            return (null, "Método de pago no válido.");
+            return (null, "Selecciona un método de pago.");
         }
-
         if (metodoPago == "Efectivo" && montoRecibido < 0)
         {
             return (null, "El monto recibido no puede ser negativo.");
@@ -228,7 +193,12 @@ public class Venta : ConsultaBase
                 DECLARE @Msg NVARCHAR(200);
                 DECLARE @Total DECIMAL(18,2);
                 DECLARE @Monto DECIMAL(18,2) = @MontoRecibido;
+                DECLARE @IdMetodo INT = (SELECT met_id FROM MetodoPago WHERE met_nombre = @Metodo);
 
+                IF @IdMetodo IS NULL
+                BEGIN
+                    THROW 50004, N'Método de pago no válido.', 1;
+                END;
                 -- Crear venta temporal.
                 INSERT INTO Venta
                 (
@@ -254,7 +224,7 @@ public class Venta : ConsultaBase
                     0,
                     0,
                     'Completada',
-                    @Metodo,
+                    @IdMetodo,
                     @Sucursal,
                     @Usuario
                 );
@@ -277,53 +247,29 @@ public class Venta : ConsultaBase
         for (int i = 0; i < productos.Count; i++)
         {
             sql.Append($@"
+            IF @C{i} <> FLOOR(@C{i}) AND NOT EXISTS (SELECT 1 FROM Producto WHERE prod_id = @P{i} AND prod_granel = 1)
+            BEGIN
+                THROW 50005, N'Este producto solo se vende en piezas completas.', 1;
+            END;
 
-                UPDATE Inventario
-                SET
-                    inv_cantidad = inv_cantidad - @C{i},
-                    inv_fechaActualizacion = GETDATE()
-                WHERE
-                    inv_producto = @P{i}
-                    AND inv_sucursal = @Sucursal
-                    AND inv_cantidad >= @C{i};
+            UPDATE Inventario
+            SET inv_cantidad = inv_cantidad - @C{i}, inv_fechaActualizacion = GETDATE()
+            WHERE inv_producto = @P{i} AND inv_sucursal = @Sucursal AND inv_cantidad >= @C{i};
 
-                IF @@ROWCOUNT = 0
-                BEGIN
-                    SET @Msg =
-                        N'Existencias insuficientes de ' +
-                        ISNULL(
-                            (SELECT prod_nombre
-                             FROM Producto
-                             WHERE prod_id = @P{i}),
-                            N'un producto'
-                        ) + N'.';
+            IF @@ROWCOUNT = 0
+            BEGIN
+                SET @Msg = N'Existencias insuficientes de ' + ISNULL((SELECT prod_nombre FROM Producto WHERE prod_id = @P{i}), N'un producto') + N'.';
+                THROW 50001, @Msg, 1;
+            END;
 
-                    THROW 50001, @Msg, 1;
-                END;
+            INSERT INTO DetalleVenta (det_venta, det_producto, det_cantidad, det_precioUnitario, det_subtotal)
+            SELECT @IdVenta, p.prod_id, @C{i}, p.prod_precioventa, ROUND(p.prod_precioventa * @C{i}, 2)
+            FROM Producto p WHERE p.prod_id = @P{i};
 
-                -- Guardar detalle de venta.
-                INSERT INTO DetalleVenta
-                (
-                    det_venta,
-                    det_producto,
-                    det_cantidad,
-                    det_precioUnitario,
-                    det_subtotal
-                )
-                SELECT
-                    @IdVenta,
-                    p.prod_id,
-                    @C{i},
-                    p.prod_precioventa,
-                    p.prod_precioventa * @C{i}
-                FROM Producto p
-                WHERE p.prod_id = @P{i};
-
-                IF @@ROWCOUNT = 0
-                BEGIN
-                    THROW 50003, N'No se encontró uno de los productos.', 1;
-                END;
-            ");
+            IF @@ROWCOUNT = 0
+            BEGIN
+                THROW 50003, N'No se encontró uno de los productos.', 1;
+            END;");
 
             parametros[$"@P{i}"] = productos[i].Producto;
             parametros[$"@C{i}"] = productos[i].Cantidad;

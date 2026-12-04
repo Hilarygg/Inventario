@@ -34,6 +34,10 @@
                 @Html.LabelFor(m => m.prod_unidad!.uni_id, "Unidad", new { @class = "form-label text-dark fw-semibold" })
                 @Html.DropDownListFor(m => m.prod_unidad!.uni_id, (SelectList)ViewBag.Unidades, "Seleccione", new { @class = "form-select", required = "required" })
             </div>
+            <div class="form-check form-switch mt-3">
+                @Html.CheckBoxFor(m => m.prod_granel, new { @class = "form-check-input" })
+                <label class="form-check-label fw-semibold" for="prod_granel">Se vende a granel (por peso, con decimales)</label>
+            </div>
         </div>
         <div class="row g-2 mb-2">
             <div class="col">

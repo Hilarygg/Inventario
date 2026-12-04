@@ -46,6 +46,10 @@
                 </div>
             </div>
         </div>
+         <div class="form-check form-switch mt-3 mb-3">
+            @Html.CheckBoxFor(m => m.prod_granel, new { @class = "form-check-input" })
+            <label class="form-check-label fw-semibold" for="prod_granel">Se vende a granel?</label>
+        </div>
         <div class="mb-2">
             <label class="form-label text-dark fw-semibold">Imagen del producto</label>
             <div id="zonaImagen" class="zona-imagen text-center p-4">

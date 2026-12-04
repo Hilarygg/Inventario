@@ -2,7 +2,27 @@
 
 @{
     ViewData["Title"] = "Nueva venta";
-var catalogo = Model.ToDictionary(p => p.prod_id, p => new { nombre = p.prod_nombre, contenido = p.prod_contenido, unidad = p.prod_unidad?.uni_abreviatura, imagen = p.prod_imagen, precio = p.prod_precio, codigo = p.prod_codigo });
+
+    var existencias = ViewBag.Existencias as Dictionary<int, decimal>
+                      ?? new Dictionary<int, decimal>();
+
+    var catalogo = Model.ToDictionary(
+        p => p.prod_id,
+        p => new
+        {
+            nombre = p.prod_nombre,
+            contenido = p.prod_contenido,
+            unidad = p.prod_unidad?.uni_abreviatura,
+            imagen = p.prod_imagen,
+            precio = p.prod_precio,
+            codigo = p.prod_codigo,
+            granel = p.prod_granel,
+            existencia = existencias.ContainsKey(p.prod_id)
+                ? existencias[p.prod_id]
+                : 0
+        }
+    );
+
     var metodos = new[] { "Efectivo", "Tarjeta", "Transferencia", "Otro" };
 }
 
@@ -94,9 +114,9 @@ var catalogo = Model.ToDictionary(p => p.prod_id, p => new { nombre = p.prod_nom
         <table class="table align-middle mb-0">
             <thead class="table-success">
                 <tr>
-                    <th style="width: 10%;">Producto</th>
-                    <th style="width: 10%;">Precio unitario</th>
-                    <th style="width: 10%;">Cantidad</th>
+                    <th style="width: 35%;">Producto</th>
+                    <th style="width: 15%;">Precio unitario</th>
+                    <th style="width: 25%;">Cantidad</th>
                     <th style="width: 15%;">Subtotal</th>
                     <th style="width: 10%;">Acciones</th>
                 </tr>
@@ -203,9 +223,17 @@ var catalogo = Model.ToDictionary(p => p.prod_id, p => new { nombre = p.prod_nom
     const porCodigo = {};
     Object.entries(catalogo).forEach(([id, p]) => { if (p.codigo) porCodigo[p.codigo.trim()] = id; });
 
-    const IVA = 0.16;
     const tbody = document.getElementById('filas');
     const dinero = n => '$' + n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    function enfocarCantidad(tr) {
+        const modal = document.getElementById('modalSeleccionar');
+        const enfocar = () => { const c = tr.querySelector('.cantidad'); c.focus(); c.select(); };
+        if (modal.classList.contains('show'))
+            modal.addEventListener('hidden.bs.modal', enfocar, { once: true });
+        else
+            enfocar();
+    }
     let total = 0;
 
     function mostrarAviso(texto) {
@@ -219,52 +247,94 @@ var catalogo = Model.ToDictionary(p => p.prod_id, p => new { nombre = p.prod_nom
         const p = catalogo[id];
         if (!p) return;
 
+        const stock = Number(p.existencia) || 0;
+        if (stock <= 0) {
+            mostrarAviso('Este producto no tiene existencias en esta sucursal.');
+            return;
+        }
+
+        const granel = !!p.granel;
         const existente = tbody.querySelector('tr[data-id="' + id + '"]');
-        if (existente) { cambiarCantidad(existente, 1); return; }
+
+        if (existente) {
+            if (granel) enfocarCantidad(existente);
+            else cambiarCantidad(existente, 1);
+            return;
+        }
 
         const foto = p.imagen
             ? '<img src="/Images/Productos/' + encodeURIComponent(p.imagen) + '" class="img-producto" alt="" />'
             : '<i class="bi bi-image text-secondary fs-4"></i>';
 
+        const celdaCantidad = granel
+            ? '<div class="input-group input-group-sm mx-auto" style="max-width:170px">' +
+                '<input type="number" name="cantidad" class="form-control text-center cantidad" value="1" ' +
+                'min="0.001" max="' + stock + '" step="0.001" inputmode="decimal" />' +
+                '<span class="input-group-text unidad-cantidad"></span></div>'
+            : '<div class="input-group input-group-sm mx-auto" style="max-width:150px">' +
+                '<button type="button" class="btn btn-outline-secondary menos">−</button>' +
+                '<input type="text" name="cantidad" class="form-control text-center cantidad" value="1" readonly />' +
+                '<button type="button" class="btn btn-outline-secondary mas">+</button></div>';
+
         const tr = document.createElement('tr');
         tr.dataset.id = id;
         tr.dataset.precio = p.precio;
+        tr.dataset.stock = stock;
+        tr.dataset.ultimo = '1';
+
         tr.innerHTML =
             '<td class="text-start"><div class="d-flex align-items-center gap-2">' + foto +
-            '<div><span class="nombre fw-semibold"></span> <span class="contenido text-muted"></span></div></div></td>' +
+            '<div><span class="nombre fw-semibold"></span> <span class="contenido text-muted"></span>' +
+            '<div class="small text-muted disponibles"></div></div></div></td>' +
             '<td>' + dinero(p.precio) + '</td>' +
-            '<td><div class="input-group input-group-sm mx-auto" style="max-width:150px">' +
-                '<button type="button" class="btn btn-outline-secondary menos">−</button>' +
-                '<input type="text" name="cantidad" class="form-control text-center cantidad" value="1" readonly />' +
-                '<button type="button" class="btn btn-outline-secondary mas">+</button></div>' +
-                '<input type="hidden" name="productoId" value="' + id + '" /></td>' +
+            '<td>' + celdaCantidad + '<input type="hidden" name="productoId" value="' + id + '" /></td>' +
             '<td class="subtotal fw-semibold"></td>' +
             '<td><button type="button" class="btn btn-sm btn-danger quitar"><i class="bi bi-trash-fill"></i></button></td>';
 
         tr.querySelector('.nombre').textContent = p.nombre;
         tr.querySelector('.contenido').textContent = p.contenido ? p.contenido + ' ' + (p.unidad || '') : '';
+        tr.querySelector('.disponibles').textContent =
+            'Disponibles: ' + Number(stock.toFixed(3)) + (granel ? ' ' + (p.unidad || '') : '');
+        if (granel) tr.querySelector('.unidad-cantidad').textContent = p.unidad;
 
         tbody.insertBefore(tr, document.getElementById('filaAgregar'));
         recalcular();
+
+        if (granel) enfocarCantidad(tr);
+    }
+
+    function recalcular() {
+        let suma = 0;
+        tbody.querySelectorAll('tr[data-id]').forEach(tr => {
+            const cantidad = parseFloat(tr.querySelector('.cantidad').value) || 0;
+            const sub = Math.round(parseFloat(tr.dataset.precio) * cantidad * 100) / 100;
+            tr.querySelector('.subtotal').textContent = dinero(sub);
+            suma += sub;
+        });
+
+        total = Math.round(suma * 100) / 100;
+        document.getElementById('total').textContent = dinero(total);
     }
 
     function cambiarCantidad(tr, delta) {
         const c = tr.querySelector('.cantidad');
-        c.value = Math.max(1, (parseInt(c.value) || 1) + delta);
+
+        const actual = parseInt(c.value) || 1;
+        const stock = Number(tr.dataset.stock) || 0;
+        const nuevaCantidad = actual + delta; 
+
+        if (nuevaCantidad < 1) return;
+
+        if (nuevaCantidad > stock) {
+            mostrarAviso(
+                'Solo tienes ' + stock + ' piezas disponibles de este producto.'
+            );
+            return;
+        }
+
+        c.value = nuevaCantidad;
+
         recalcular();
-    }
-
-    function recalcular() {
-        let subtotal = 0;
-        tbody.querySelectorAll('tr[data-id]').forEach(tr => {
-            const sub = Math.round(parseFloat(tr.dataset.precio) * parseInt(tr.querySelector('.cantidad').value) * 100) / 100;
-            tr.querySelector('.subtotal').textContent = dinero(sub);
-            subtotal += sub;
-        });
-
-        total = Math.round((subtotal) * 100) / 100;
-
-        document.getElementById('total').textContent = dinero(total);
     }
 
     tbody.addEventListener('click', e => {
@@ -275,6 +345,38 @@ var catalogo = Model.ToDictionary(p => p.prod_id, p => new { nombre = p.prod_nom
         else if (e.target.closest('.quitar')) { tr.remove(); recalcular(); }
         document.activeElement.blur();
     });
+
+    tbody.addEventListener('input', e => {
+    if (e.target.classList.contains('cantidad') && !e.target.readOnly) recalcular();
+});
+
+tbody.addEventListener('change', e => {
+    const input = e.target;
+    if (!input.classList.contains('cantidad') || input.readOnly) return;
+
+    const tr = input.closest('tr');
+    const stock = Number(tr.dataset.stock) || 0;
+    let valor = Math.round((parseFloat(input.value) || 0) * 1000) / 1000;
+
+    if (valor <= 0) {
+        mostrarAviso('Escribe una cantidad mayor a 0.');
+        valor = parseFloat(tr.dataset.ultimo) || 1;
+    } else if (valor > stock) {
+        mostrarAviso('Solo hay ' + Number(stock.toFixed(3)) + ' disponibles de este producto.');
+        valor = stock;
+    }
+
+    input.value = valor;
+    tr.dataset.ultimo = valor;
+    recalcular();
+});
+
+tbody.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.classList.contains('cantidad')) {
+        e.preventDefault();
+        e.target.blur();
+    }
+});
 
     // Lector de código de barras: escribe el código muy rápido y termina con Enter
     let buffer = '', temporizador;
@@ -312,6 +414,11 @@ var catalogo = Model.ToDictionary(p => p.prod_id, p => new { nombre = p.prod_nom
     function abrirPago() {
         if (!tbody.querySelector('tr[data-id]')) {
             mostrarAviso('Agrega al menos un producto a la venta.');
+            return;
+        }
+        const invalida = [...tbody.querySelectorAll('.cantidad')].some(c => !(parseFloat(c.value) > 0));
+        if (invalida) {
+            mostrarAviso('Revisa las cantidades de la venta.');
             return;
         }
         document.getElementById('totalPago').textContent = dinero(total);

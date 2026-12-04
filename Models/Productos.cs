@@ -12,6 +12,7 @@ public class Producto : ConsultaBase
     public decimal prod_costo { get; set; }
     public string prod_codigo { get; set; } = "";
     public int prod_contenido {get; set;}
+    public bool prod_granel { get; set; }
     public DateTime prod_fecha { get; set; }
     public Activo? prod_activo { get; set; }
     public Categoria? prod_categoria { get; set; }
@@ -22,7 +23,7 @@ public class Producto : ConsultaBase
     {
         string query = @"SELECT p.prod_id, p.prod_imagen, p.prod_nombre, p.prod_contenido, u.uni_id, u.uni_abreviatura, p.prod_precioventa,
                 m.mar_id, m.mar_nombre, c.cat_id, c.cat_nombre,
-                p.prod_codigoBarras, a.act_id, a.act_nombre, p.prod_costoactual
+                p.prod_codigoBarras, a.act_id, a.act_nombre, p.prod_costoactual, p.prod_granel
          FROM Producto p
          INNER JOIN Marca m ON p.prod_marca = m.mar_id
          INNER JOIN Categoria c ON p.prod_categoria = c.cat_id
@@ -64,7 +65,8 @@ public class Producto : ConsultaBase
                     act_id = reader.GetInt32(12),
                     act_nombre = reader.GetString(13),
                 },
-                prod_costo = reader.GetDecimal(14)
+                prod_costo = reader.GetDecimal(14),
+                prod_granel = reader.GetBoolean(15)
             };
             lista.Add(producto);
         }
@@ -111,13 +113,13 @@ public class Producto : ConsultaBase
                 prod_nombre, prod_codigoBarras, prod_precioventa,
                 prod_imagen, prod_costoactual, prod_fechaCreacion,
                 prod_contenido, prod_activo, prod_categoria,
-                prod_marca, prod_unidad
+                prod_marca, prod_unidad, prod_granel
             )
             VALUES (
                 @Nombre, @CodigoBarras, @Precio,
                 @Imagen, @Costo, @Fecha,
                 @Contenido, @Activo, @CategoriaId,
-                @MarcaId, @UnidadId
+                @MarcaId, @UnidadId, @Granel
             );
 
             SELECT CAST(SCOPE_IDENTITY() AS INT);";
@@ -134,7 +136,8 @@ public class Producto : ConsultaBase
             { "@Activo", prod_activo?.act_id },
             { "@CategoriaId", prod_categoria?.cat_id },
             { "@MarcaId", prod_marca?.mar_id },
-            { "@UnidadId", prod_unidad?.uni_id }
+            { "@UnidadId", prod_unidad?.uni_id },
+            { "@Granel", prod_granel }
         };
 
         prod_id = ExecutedCommandWithIdentity(query, parameters);
@@ -182,7 +185,7 @@ public class Producto : ConsultaBase
     {
         string query = @"SELECT p.prod_id, p.prod_imagen, p.prod_nombre, p.prod_contenido, u.uni_id, u.uni_abreviatura, p.prod_precioventa,
                 m.mar_id, m.mar_nombre, c.cat_id, c.cat_nombre,
-                p.prod_codigoBarras, a.act_id, a.act_nombre, p.prod_costoactual
+                p.prod_codigoBarras, a.act_id, a.act_nombre, p.prod_costoactual, p.prod_granel
          FROM Producto p
          INNER JOIN Marca m ON p.prod_marca = m.mar_id
          INNER JOIN Categoria c ON p.prod_categoria = c.cat_id
@@ -228,6 +231,7 @@ public class Producto : ConsultaBase
                 act_nombre = reader.GetString(13)
             };
             producto.prod_costo = reader.GetDecimal(14);
+            prod_granel = reader.GetBoolean(15);
 
             reader.Close();
          }
@@ -236,7 +240,7 @@ public class Producto : ConsultaBase
 
     public bool ActualizarProducto()
     {
-        string query = @"UPDATE Producto SET prod_nombre = @Nombre, prod_codigoBarras = @CodigoBarras, prod_precioventa = @Precio, prod_imagen = @Imagen, prod_costoactual = @Costo, prod_contenido = @Contenido, prod_activo = @Activo, prod_categoria = @CategoriaId, prod_marca = @MarcaId, prod_unidad = @UnidadId
+        string query = @"UPDATE Producto SET prod_nombre = @Nombre, prod_codigoBarras = @CodigoBarras, prod_precioventa = @Precio, prod_imagen = @Imagen, prod_costoactual = @Costo, prod_contenido = @Contenido, prod_activo = @Activo, prod_categoria = @CategoriaId, prod_marca = @MarcaId, prod_unidad = @UnidadId, prod_granel = @Granel
                         WHERE prod_id = @Id";
 
         Dictionary<string, object?> parameters = new Dictionary<string, object?>()
@@ -251,7 +255,8 @@ public class Producto : ConsultaBase
             { "@CategoriaId", prod_categoria?.cat_id },
             { "@MarcaId", prod_marca?.mar_id },
             { "@UnidadId", prod_unidad?.uni_id },
-            { "@Id", prod_id }
+            { "@Id", prod_id },
+            { "@Granel", prod_granel }
         };
 
         return ExecutedCommand(query, parameters);
