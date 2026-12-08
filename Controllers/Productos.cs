@@ -3,6 +3,7 @@ using Inventario.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Inventario.Controllers;
 
@@ -150,6 +151,7 @@ public class ProductoController : Controller
         return RedirectToAction("Index");
     }
 
+    [AllowAnonymous]
     public IActionResult Precios(int? categoria, string buscar, string orden)
     {
         List<Producto> productos;

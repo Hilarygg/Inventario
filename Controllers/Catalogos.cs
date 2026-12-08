@@ -4,6 +4,7 @@ using Inventario.Services;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Authorization;
 
+
 namespace Inventario.Controllers;
 
 public class CatalogosController : Controller
@@ -15,6 +16,7 @@ public class CatalogosController : Controller
         _imagen = imagen;
     }
 
+    [AllowAnonymous]
     public IActionResult CategoriasPublico(string? buscar)
     {
         var categorias = new Categoria().MostrarCategoriasPublico();
@@ -76,7 +78,7 @@ public class CatalogosController : Controller
         return RedirectToAction("Categorias");
     }
 
-        [HttpPost]
+    [HttpPost]
     public IActionResult EliminarCategoria(int id)
     {
         var categoria = new Categoria { cat_id = id };

@@ -14,10 +14,12 @@ public class MenuViewComponent : ViewComponent
         _connectionString = config.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Falta la cadena de conexión DefaultConnection.");
     }
+    
 
     public async Task<IViewComponentResult> InvokeAsync(string vista = "Default")
     {
         bool autenticado = UserClaimsPrincipal.Identity?.IsAuthenticated == true;
+        bool soloSidebar = vista == "Sidebar";
 
         var menus = new List<Menu>();
 
@@ -32,7 +34,7 @@ public class MenuViewComponent : ViewComponent
                 SELECT m.men_id
                 FROM Menu m
                 WHERE m.men_activo = 1
-                AND m.men_mostrarSidebar = 1
+                AND (@soloSidebar = 0 OR m.men_mostrarSidebar = 1)
                 AND (
                         m.men_publico = 1
                         OR EXISTS (
@@ -55,6 +57,7 @@ public class MenuViewComponent : ViewComponent
         await using var conn = new SqlConnection(_connectionString);
         await using var cmd = new SqlCommand(sql, conn);
         cmd.Parameters.Add("@rolId", SqlDbType.Int).Value = rolId;
+        cmd.Parameters.Add("@soloSidebar", SqlDbType.Bit).Value = soloSidebar;
 
         await conn.OpenAsync();
         await using var reader = await cmd.ExecuteReaderAsync();

@@ -9,8 +9,6 @@
         p => new
         {
             nombre = p.prod_nombre,
-            contenido = p.prod_contenido,
-            unidad = p.prod_unidad?.uni_abreviatura,
             imagen = p.prod_imagen,
             costo = p.prod_costo
         }
@@ -255,10 +253,6 @@
                                     @p.prod_nombre
                                 </div>
 
-                                <small class="text-muted">
-                                    @p.prod_contenido @p.prod_unidad?.uni_abreviatura
-                                </small>
-
                                 <div>
                                     <span class="badge rounded-pill cat-@(p.prod_categoria?.cat_id % 6)">
                                         @p.prod_categoria?.cat_nombre
@@ -386,8 +380,6 @@
 
             '<td>' +
                 '<div class="nombre fw-semibold"></div>' +
-                '<small class="contenido text-muted"></small>' +
-                '<small class="unidad text-muted"></small>' +
             '</td>' +
 
             '<td class="costo"></td>' +
@@ -409,8 +401,6 @@
             '</td>';
 
         tr.querySelector('.nombre').textContent = producto.nombre || '';
-        tr.querySelector('.contenido').textContent = producto.contenido || '';
-        tr.querySelector('.unidad').textContent = producto.unidad || '';
 
         tr.querySelector('.costo').textContent = dinero(costo);
         tr.querySelector('.costo').dataset.valor = costo;

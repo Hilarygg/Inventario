@@ -11,7 +11,6 @@
         p => new
         {
             nombre = p.prod_nombre,
-            contenido = p.prod_contenido,
             unidad = p.prod_unidad?.uni_abreviatura,
             imagen = p.prod_imagen,
             precio = p.prod_precio,
@@ -284,7 +283,7 @@
 
         tr.innerHTML =
             '<td class="text-start"><div class="d-flex align-items-center gap-2">' + foto +
-            '<div><span class="nombre fw-semibold"></span> <span class="contenido text-muted"></span>' +
+            '<div><span class="nombre fw-semibold"></span>' +
             '<div class="small text-muted disponibles"></div></div></div></td>' +
             '<td>' + dinero(p.precio) + '</td>' +
             '<td>' + celdaCantidad + '<input type="hidden" name="productoId" value="' + id + '" /></td>' +
@@ -292,7 +291,6 @@
             '<td><button type="button" class="btn btn-sm btn-danger quitar"><i class="bi bi-trash-fill"></i></button></td>';
 
         tr.querySelector('.nombre').textContent = p.nombre;
-        tr.querySelector('.contenido').textContent = p.contenido ? p.contenido + ' ' + (p.unidad || '') : '';
         tr.querySelector('.disponibles').textContent =
             'Disponibles: ' + Number(stock.toFixed(3)) + (granel ? ' ' + (p.unidad || '') : '');
         if (granel) tr.querySelector('.unidad-cantidad').textContent = p.unidad;

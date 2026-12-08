@@ -28,7 +28,8 @@ public class Producto : ConsultaBase
          INNER JOIN Marca m ON p.prod_marca = m.mar_id
          INNER JOIN Categoria c ON p.prod_categoria = c.cat_id
          INNER JOIN Activo a ON p.prod_activo = a.act_id
-         INNER JOIN UnidadMedida u ON p.prod_unidad = u.uni_id";
+         INNER JOIN UnidadMedida u ON p.prod_unidad = u.uni_id
+         ORDER BY p.prod_id DESC";
 
         SqlDataReader reader = null!;
         List<Producto> lista = new List<Producto>();
