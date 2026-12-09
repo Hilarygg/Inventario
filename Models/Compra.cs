@@ -97,11 +97,12 @@ public class Compra : ConsultaBase
     }
 
     // Devuelve el folio de la compra guardada, o null si algo falló.
-    public string? GuardarCompra(int[] productoId, decimal[] cantidad, decimal[] costo)
-    {
-        if (productoId.Length == 0 || productoId.Length != cantidad.Length || productoId.Length != costo.Length)
+    public string? GuardarCompra(int[] productoId, decimal[] cantidad, decimal[] costo, decimal[] precio)
+{
+        if (productoId.Length == 0 || productoId.Length != cantidad.Length
+            || productoId.Length != costo.Length || productoId.Length != precio.Length)
             return null;
-        if (cantidad.Any(c => c <= 0) || costo.Any(c => c <= 0))
+        if (cantidad.Any(c => c <= 0) || costo.Any(c => c <= 0) || precio.Any(p => p <= 0))
             return null;
 
         decimal subtotal = 0;
@@ -139,6 +140,23 @@ public class Compra : ConsultaBase
             INSERT INTO DetalleCompra (det_compra, det_producto, det_cantidad, det_costoUnitario, det_subtotal)
             VALUES (@IdCompra, @P{i}, @C{i}, @K{i}, @C{i} * @K{i});
 
+            IF EXISTS (SELECT 1 FROM Producto
+                    WHERE prod_id = @P{i}
+                        AND (ISNULL(prod_costo, -1) <> @K{i} OR ISNULL(prod_precio, -1) <> @V{i}))
+            BEGIN
+                INSERT INTO HistorialPrecio (his_producto, his_usuario, his_fechaCambio,
+                                            his_costoAnterior, his_costoNuevo,
+                                            his_precioAnterior, his_precioNuevo)
+                SELECT prod_id, @Usuario, GETDATE(),
+                    ISNULL(prod_costo, 0), @K{i},
+                    ISNULL(prod_precio, 0), @V{i}
+                FROM Producto
+                WHERE prod_id = @P{i};
+
+                UPDATE Producto SET prod_costo = @K{i}, prod_precio = @V{i}
+                WHERE prod_id = @P{i};
+            END
+
             IF EXISTS (SELECT 1 FROM Inventario WHERE inv_producto = @P{i} AND inv_sucursal = @Sucursal)
                 UPDATE Inventario
                 SET inv_cantidad = inv_cantidad + @C{i}, inv_fechaActualizacion = GETDATE()
@@ -150,6 +168,7 @@ public class Compra : ConsultaBase
             parametros[$"@P{i}"] = productoId[i];
             parametros[$"@C{i}"] = cantidad[i];
             parametros[$"@K{i}"] = costo[i];
+            parametros[$"@V{i}"] = precio[i];
         }
 
         sql.Append(@"

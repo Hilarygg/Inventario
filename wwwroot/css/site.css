@@ -267,3 +267,7 @@ body {
 
 .table { table-layout: fixed; }
 .table th:first-child { width: 120px; }
+
+/* Precios */
+.pagination .page-link { color: #1b6b3a; }
+.pagination .active .page-link { background-color: #1b6b3a; border-color: #1b6b3a; color: #fff; }

@@ -67,7 +67,7 @@ public class Producto : ConsultaBase
                     act_nombre = reader.GetString(13),
                 },
                 prod_costo = reader.GetDecimal(14),
-                prod_granel = reader.GetBoolean(15)
+                prod_granel = reader.GetBoolean(15),
             };
             lista.Add(producto);
         }

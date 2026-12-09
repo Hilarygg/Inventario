@@ -48,7 +48,7 @@ public class ComprasController : Controller
 
     [HttpPost]
     public IActionResult Guardar(int proveedor, int sucursal, DateTime fecha,
-                                 int[] productoId, decimal[] cantidad, decimal[] costo)
+                                 int[] productoId, decimal[] cantidad, decimal[] costo, decimal[] precio)
     {
         int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var usuarioId);
 
@@ -60,7 +60,7 @@ public class ComprasController : Controller
             com_usuario = new Usuario { usu_id = usuarioId }
         };
 
-        string? folio = compra.GuardarCompra(productoId, cantidad, costo);
+        string? folio = compra.GuardarCompra(productoId, cantidad, costo, precio);
 
         if (folio != null)
             TempData["Exito"] = $"Compra {folio} registrada correctamente.";

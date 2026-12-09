@@ -152,16 +152,22 @@ public class ProductoController : Controller
     }
 
     [AllowAnonymous]
-    public IActionResult Precios(int? categoria, string buscar, string orden)
+    public IActionResult Precios(int? categoria, string buscar, string orden, int pagina = 1)
     {
-        List<Producto> productos;
+        List<Producto> productos = new Producto().BuscarPrecios(buscar, categoria, orden);
 
-        productos = new Producto().BuscarPrecios(buscar, categoria, orden);
+        int porPagina = 25;
+        int totalPaginas = (int)Math.Ceiling(productos.Count / (double)porPagina);
+        pagina = Math.Clamp(pagina, 1, Math.Max(totalPaginas, 1));
+
+        productos = productos.Skip((pagina - 1) * porPagina).Take(porPagina).ToList();
 
         ViewBag.Categorias = new Categoria().MostrarCategoriasPublico();
         ViewBag.CategoriaActual = categoria;
         ViewBag.Buscar = buscar;
         ViewBag.Orden = orden;
+        ViewBag.Pagina = pagina;
+        ViewBag.TotalPaginas = totalPaginas;
 
         return View(productos);
     }
