@@ -71,12 +71,6 @@
                 @Html.DropDownListFor(m => m.prod_categoria!.cat_id, (SelectList)ViewBag.Categorias, "Seleccione", new { @class = "form-select", required = "required" })
             </div>
             <div class="col">
-                @Html.LabelFor(m => m.prod_marca!.mar_id, "Marca", new { @class = "form-label text-dark fw-semibold" })
-                @Html.DropDownListFor(m => m.prod_marca!.mar_id, (SelectList)ViewBag.Marcas, "Seleccione", new { @class = "form-select", required = "required" })
-            </div>
-        </div>
-        <div class="row g-2">
-            <div class="col">
                 @Html.LabelFor(m => m.prod_activo!.act_id, "Estado", new { @class = "form-label text-dark fw-semibold" })
                 @Html.DropDownListFor(m => m.prod_activo!.act_id, (SelectList)ViewBag.Estados, new { @class = "form-select"})
             </div>

@@ -36,15 +36,38 @@ public class SeguridadController : Controller
     }
 
     [HttpPost]
-    public IActionResult AgregarUsuario(Usuario usuario)
+public IActionResult AgregarUsuario(Usuario usuario)
+{
+    if (usuario.usu_sucursal?.suc_id == null ||
+        usuario.usu_sucursal.suc_id <= 0)
     {
-        if (usuario.InsertarUsuario())
-            TempData["Exito"] = "Usuario agregado correctamente.";
-        else
-            TempData["Error"] = "No se pudo agregar el usuario.";
+        TempData["Error"] = "Debes seleccionar una sucursal.";
+        return RedirectToAction("Usuarios");
+    }
+
+    if (usuario.ExisteCorreoEnSucursal())
+    {
+        TempData["Error"] =
+            "El correo ya está registrado en esta sucursal.";
 
         return RedirectToAction("Usuarios");
     }
+
+    if (usuario.ExisteUsernameEnSucursal())
+    {
+        TempData["Error"] =
+            "El nombre de usuario ya está registrado en esta sucursal.";
+
+        return RedirectToAction("Usuarios");
+    }
+
+    if (usuario.InsertarUsuario())
+        TempData["Exito"] = "Usuario agregado correctamente.";
+    else
+        TempData["Error"] = "No se pudo agregar el Usuario.";
+
+    return RedirectToAction("Usuarios");
+}
 
     public IActionResult ModificarUsuario(int id)
     {
@@ -59,6 +82,32 @@ public class SeguridadController : Controller
     [HttpPost]
     public IActionResult ModificarUsuario(Usuario usuario)
     {
+        // Validar que se haya seleccionado una sucursal
+        if (usuario.usu_sucursal?.suc_id == null ||
+            usuario.usu_sucursal.suc_id <= 0)
+        {
+            TempData["Error"] = "Debes seleccionar una sucursal.";
+            return RedirectToAction("Usuarios");
+        }
+
+        // Validar correo
+        if (usuario.ExisteCorreoEnSucursal())
+        {
+            TempData["Error"] =
+                "El correo ya está registrado en esta sucursal.";
+
+            return RedirectToAction("Usuarios");
+        }
+
+        // Validar username
+        if (usuario.ExisteUsernameEnSucursal())
+        {
+            TempData["Error"] =
+                "El nombre de usuario ya está registrado en esta sucursal.";
+
+            return RedirectToAction("Usuarios");
+        }
+
         if (usuario.ActualizarUsuario())
             TempData["Exito"] = "Usuario modificado correctamente.";
         else

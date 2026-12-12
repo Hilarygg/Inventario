@@ -90,19 +90,15 @@
 @using (Html.BeginForm("Existencias", "Inventario", FormMethod.Get, new { @class = "card card-body mb-4" }))
 {
     <div class="row g-3 align-items-end">
-        <div class="col-md-6">
+        <div class="col-md-8">
             <div class="input-group">
-                @Html.TextBox("buscar", (string)ViewBag.Buscar, new { @class = "form-control", placeholder = "Buscar por nombre, código o marca..." })
+                @Html.TextBox("buscar", (string)ViewBag.Buscar, new { @class = "form-control", placeholder = "Buscar por nombre o codigo..." })
                 <button class="btn btn-success"><i class="bi bi-search me-1"></i>Buscar</button>
             </div>
         </div>
         <div class="col-md-2">
             <label class="form-label text-dark fw-semibold">Categoría</label>
             @Html.DropDownList("categoria", (SelectList)ViewBag.Categorias, "Todas", new { @class = "form-select", onchange = "this.form.submit()" })
-        </div>
-        <div class="col-md-2">
-            <label class="form-label form-label text-dark fw-semibold">Marca</label>
-            @Html.DropDownList("marca", (SelectList)ViewBag.Marcas, "Todas", new { @class = "form-select", onchange = "this.form.submit()" })
         </div>
         <div class="col-md-2">
             <label class="form-label form-label text-dark fw-semibold">Estado</label>

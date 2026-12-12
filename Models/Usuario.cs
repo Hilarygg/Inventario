@@ -208,4 +208,53 @@ public class Usuario : ConsultaBase
 
         return validar;
     }
+    public bool ExisteCorreoEnSucursal()
+    {
+        string query = @"
+            SELECT COUNT(*)
+            FROM Usuario
+            WHERE usu_correo = @Correo
+            AND usu_sucursal = @Sucursal
+            AND usu_id <> @Id";
+
+        Dictionary<string, object?> parametros = new()
+        {
+            { "@Correo", usu_correo },
+            { "@Sucursal", usu_sucursal?.suc_id },
+            { "@Id", usu_id }
+        };
+
+        SqlDataReader reader = null!;
+        ConsultaDB(ref reader, query, parametros);
+
+        bool existe = reader.Read() && reader.GetInt32(0) > 0;
+        reader.Close();
+
+        return existe;
+    }
+
+    public bool ExisteUsernameEnSucursal()
+    {
+        string query = @"
+            SELECT COUNT(*)
+            FROM Usuario
+            WHERE usu_username = @Username
+            AND usu_sucursal = @Sucursal
+            AND usu_id <> @Id";
+
+        Dictionary<string, object?> parametros = new()
+        {
+            { "@Username", usu_username },
+            { "@Sucursal", usu_sucursal?.suc_id },
+            { "@Id", usu_id }
+        };
+
+        SqlDataReader reader = null!;
+        ConsultaDB(ref reader, query, parametros);
+
+        bool existe = reader.Read() && reader.GetInt32(0) > 0;
+        reader.Close();
+
+        return existe;
+    }
 }

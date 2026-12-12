@@ -7,7 +7,7 @@ namespace Inventario.Controllers;
 
 public class InventarioController : Controller
 {
-    public IActionResult Existencias(string? buscar, string? estado, int? sucursal, int? categoria, int? marca)
+    public IActionResult Existencias(string? buscar, string? estado, int? sucursal, int? categoria)
     {
         var inventario = new Inventarios().MostrarInventario();
 
@@ -17,8 +17,6 @@ public class InventarioController : Controller
             inventario = inventario.Where(i => i.inv_sucursal?.suc_id == sucursal).ToList();
         if (categoria != null)
             inventario = inventario.Where(i => i.inv_producto?.prod_categoria?.cat_id == categoria).ToList();
-        if (marca != null)
-            inventario = inventario.Where(i => i.inv_producto?.prod_marca?.mar_id == marca).ToList();
         if (!string.IsNullOrEmpty(estado))
             inventario = inventario.Where(i => i.Estado == estado).ToList();
 
@@ -33,7 +31,6 @@ public class InventarioController : Controller
         ViewBag.Estados = new SelectList(new[] { "Disponible", "Stock bajo", "Sin existencias" }, estado);
         ViewBag.Sucursal = new SelectList(new Sucursal().MostrarSucursal(), "suc_id", "suc_nombre", sucursal);
         ViewBag.Categorias = new SelectList(new Categoria().MostrarCategoriasPublico(), "cat_id", "cat_nombre", categoria);
-        ViewBag.Marcas = new SelectList(new Marca().MostrarMarcas(), "mar_id", "mar_nombre", marca);
 
         return View(inventario);
     }

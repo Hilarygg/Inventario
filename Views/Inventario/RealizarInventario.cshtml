@@ -13,7 +13,6 @@
             <div class="col-6">
                 @Html.RadioButton("tipo", "Producto", true, new { @class = "btn-check", id = "tipoProducto", onchange = "cambiarTipo()" })
                 <label class="tarjeta-tipo" for="tipoProducto">
-                    <i class="bi bi-check-circle-fill marca"></i>
                     <i class="bi bi-box-seam icono"></i>
                     <div class="fw-bold mt-1">Por Producto</div>
                     <small class="text-muted">Contar un producto específico</small>
@@ -22,7 +21,6 @@
             <div class="col-6">
                 @Html.RadioButton("tipo", "Categoria", false, new { @class = "btn-check", id = "tipoCategoria", onchange = "cambiarTipo()" })
                 <label class="tarjeta-tipo" for="tipoCategoria">
-                    <i class="bi bi-check-circle-fill marca"></i>
                     <i class="bi bi-boxes icono"></i>
                     <div class="fw-bold mt-1">Por Categoría</div>
                     <small class="text-muted">Contar todos los productos de una categoría</small>

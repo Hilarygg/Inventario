@@ -6,72 +6,125 @@
 }
 
 <style>
-    .login-naranja { background: #f97316; color: #fff; }
-    .login-azul { background: #0f1e3d; color: #fff; }
-    .btn-orange {
-        --bs-btn-color: #fff;
-        --bs-btn-bg: #f97316;
-        --bs-btn-border-color: #f97316;
-        --bs-btn-hover-color: #fff;
-        --bs-btn-hover-bg: #ea580c;
-        --bs-btn-hover-border-color: #ea580c;
-        --bs-btn-active-color: #fff;
-        --bs-btn-active-bg: #c2410c;
-        --bs-btn-active-border-color: #c2410c;
+    .login-fondo {
+        position: fixed; inset: 0; z-index: 1; overflow-y: auto; padding: 1.5rem;
+        display: flex; background: #fdf6ee;
+    }
+    .login-blobs { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+    .login-blobs::before {
+        content: ''; position: absolute; top: -130px; right: -110px; width: 360px; height: 360px;
+        border-radius: 50%; background: #ffd84d; opacity: .85;
+    }
+    .login-blobs::after {
+        content: ''; position: absolute; bottom: -150px; left: -110px; width: 380px; height: 380px;
+        border-radius: 50%; background: #cfe8c4; opacity: .85;
     }
 
-    .input-linea {
-    background: transparent;
-    border: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.6);
-    border-radius: 0;
-    color: #fff;
-    padding-left: 0;
-    box-shadow: none;
-}
-.input-linea:focus {
-    background: transparent;
-    color: #fff;
-    border-bottom: 2px solid #f97316;
-    box-shadow: none;
-}
-.input-linea::placeholder {
-    color: rgba(255, 255, 255, 0.5);
-}
+    .login-tarjeta {
+        margin: auto;
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 1500px;
+        max-height: 500px;
+        background: #fff;
+        border-radius: 1.25rem;
+        overflow: hidden;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, .12);
+    }
+
+    .login-imagen {
+        position: relative;
+        min-height: 500px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background: #fff;
+    }
+
+    .login-imagen img {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        inset: 0;
+        object-fit: contain;
+        object-position: center;
+    }
+
+    .login-icono {
+        width: 72px; height: 72px; margin: 0 auto 1rem; border-radius: 50%;
+        background: #1e7a3c; color: #fff; font-size: 2rem;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .login-titulo { color: #1e5a3a; font-weight: 700; }
+
+    .login-campo { border: 1px solid #ced4da; border-radius: .75rem; overflow: hidden; background: #fff; }
+    .login-campo > * { border: 0 !important; border-radius: 0 !important; background: #fff; box-shadow: none !important; }
+    .login-campo .input-group-text { color: #14304a; padding-left: 1rem; }
+    .login-campo:focus-within { border-color: #1e7a3c; box-shadow: 0 0 0 .2rem rgba(30, 122, 60, .15); }
+
+    .btn-login { background: #1e7a3c; color: #fff; font-weight: 600; border-radius: .75rem; padding: .7rem; }
+    .btn-login:hover { background: #17612f; color: #fff; }
 </style>
 
-<div class="container-fluid p-0 w-100">
-    <div class="row g-0 min-vh-100">
+<div class="login-fondo">
+    <div class="login-blobs"></div>
 
-        <div class="col-md-6 d-none d-md-block p-0 login-naranja">
-            <img src="/Images/login.png" alt="SuperCampestre" class="w-100 h-100" style="object-fit: cover;">
+    <div class="login-tarjeta row g-0">
+
+        <div class="col-md-6 d-none d-md-block login-imagen">
+            <img src="/Images/login.png" alt="SuperCampestre" />
         </div>
 
-        <div class="col-md-6 login-azul d-flex flex-column justify-content-center align-items-center p-4">
-    <div class="w-100" style="max-width: 360px;">
-        <h3 class="fw-bold text-center mb-4">Iniciar sesión</h3>
+        <div class="col-md-6 d-flex flex-column justify-content-center p-4 p-lg-5">
+            <div class="mx-auto w-100" style="max-width: 360px;">
 
-        @if (ViewBag.Error != null)
-        {
-            <div class="alert alert-danger py-2 small">@ViewBag.Error</div>
-        }
+                <div class="login-icono"><i class="bi bi-lock-fill"></i></div>
+                <h2 class="login-titulo text-center mb-1">Iniciar Sesión</h2>
+                <p class="text-muted text-center small mb-4">Accede a tu cuenta de SuperCampestre</p>
 
-        @using (Html.BeginForm("Index", "Login", FormMethod.Post))
-        {
-            <div class="mb-3">
-                @Html.LabelFor(m => m.usu_username, "Usuario", new { @class = "form-label" })
-                @Html.TextBoxFor(m => m.usu_username, new { @class = "form-control input-linea", placeholder = "Ingresa tu usuario" })
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger py-2 small">@ViewBag.Error</div>
+                }
+
+                @using (Html.BeginForm("Index", "Login", FormMethod.Post))
+                {
+                    <div class="input-group login-campo mb-3">
+                        <span class="input-group-text"><i class="bi bi-person-fill"></i></span>
+                        @Html.TextBoxFor(m => m.usu_username, new { @class = "form-control py-2", placeholder = "Usuario", autocomplete = "username", required = "required", autofocus = "autofocus" })
+                    </div>
+
+                    <div class="input-group login-campo mb-3">
+                        <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                        @Html.PasswordFor(m => m.usu_password, new { @class = "form-control py-2", placeholder = "Contraseña", autocomplete = "current-password", required = "required" })
+                        <button type="button" class="btn text-secondary" onclick="verPassword()" aria-label="Mostrar u ocultar contraseña">
+                            <i id="iconoOjo" class="bi bi-eye"></i>
+                        </button>
+                    </div>
+
+                    <div class="input-group login-campo mb-4">
+                        <span class="input-group-text"><i class="bi bi-shop"></i></span>
+                        @Html.DropDownList("sucursal", (SelectList)ViewBag.Sucursal, "Selecciona una sucursal", new { @class = "form-select py-2", required = "required" })
+                    </div>
+
+                    <button type="submit" class="btn btn-login w-100">
+                        <i class="bi bi-box-arrow-in-right me-2"></i>Ingresar
+                    </button>
+                }
             </div>
-            <div class="mb-4">
-                @Html.LabelFor(m => m.usu_password, "Password", new { @class = "form-label" })
-                @Html.PasswordFor(m => m.usu_password, new { @class = "form-control input-linea", placeholder = "Ingresa tu contraseña" })
-            </div>
-            <button type="submit" class="btn btn-orange w-100 rounded-pill">
-                <i class="bi bi-person-fill me-1"></i>Entrar
-            </button>
-        }
+        </div>
+
     </div>
 </div>
 
-    </div>
-</div>
+<script>
+    function verPassword() {
+        const campo = document.getElementById('usu_password');
+        const icono = document.getElementById('iconoOjo');
+        const oculto = campo.type === 'password';
+        campo.type = oculto ? 'text' : 'password';
+        icono.className = oculto ? 'bi bi-eye-slash' : 'bi bi-eye';
+    }
+</script>

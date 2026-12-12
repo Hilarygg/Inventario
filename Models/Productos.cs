@@ -16,16 +16,14 @@ public class Producto : ConsultaBase
     public DateTime prod_fecha { get; set; }
     public Activo? prod_activo { get; set; }
     public Categoria? prod_categoria { get; set; }
-    public Marca? prod_marca { get; set; }
     public Unidad? prod_unidad { get; set; }
 
     public List<Producto> MostrarProductos()
     {
         string query = @"SELECT p.prod_id, p.prod_imagen, p.prod_nombre, p.prod_contenido, u.uni_id, u.uni_abreviatura, p.prod_precioventa,
-                m.mar_id, m.mar_nombre, c.cat_id, c.cat_nombre,
+                c.cat_id, c.cat_nombre,
                 p.prod_codigoBarras, a.act_id, a.act_nombre, p.prod_costoactual, p.prod_granel
          FROM Producto p
-         INNER JOIN Marca m ON p.prod_marca = m.mar_id
          INNER JOIN Categoria c ON p.prod_categoria = c.cat_id
          INNER JOIN Activo a ON p.prod_activo = a.act_id
          INNER JOIN UnidadMedida u ON p.prod_unidad = u.uni_id
@@ -50,24 +48,19 @@ public class Producto : ConsultaBase
                     uni_abreviatura = reader.GetString(5)
                 },
                 prod_precio = reader.GetDecimal(6),
-                prod_marca = new Marca()
-                {
-                    mar_id = reader.GetInt32(7),
-                    mar_nombre = reader.GetString(8)
-                },
                 prod_categoria = new Categoria()
                 { 
-                    cat_id = reader.GetInt32(9), 
-                    cat_nombre = reader.GetString(10),
+                    cat_id = reader.GetInt32(7), 
+                    cat_nombre = reader.GetString(8),
                 },
-                prod_codigo = reader.GetString(11),
+                prod_codigo = reader.GetString(9),
                 prod_activo = new Activo()
                 {
-                    act_id = reader.GetInt32(12),
-                    act_nombre = reader.GetString(13),
+                    act_id = reader.GetInt32(10),
+                    act_nombre = reader.GetString(11),
                 },
-                prod_costo = reader.GetDecimal(14),
-                prod_granel = reader.GetBoolean(15),
+                prod_costo = reader.GetDecimal(12),
+                prod_granel = reader.GetBoolean(13),
             };
             lista.Add(producto);
         }
@@ -77,9 +70,8 @@ public class Producto : ConsultaBase
         public List<Producto> MostrarProductosDestacados()
     {
         string query = @"SELECT TOP 6 p.prod_id, p.prod_imagen, p.prod_nombre, p.prod_precioventa,
-                                m.mar_id, m.mar_nombre, p.prod_categoria
-                            FROM Producto p
-                            INNER JOIN Marca m ON p.prod_marca = m.mar_id";
+                                p.prod_categoria
+                            FROM Producto p";
 
         SqlDataReader reader = null!;
         List<Producto> lista = new List<Producto>();
@@ -94,12 +86,7 @@ public class Producto : ConsultaBase
                 prod_imagen = reader.GetString(1),
                 prod_nombre = reader.GetString(2),
                 prod_precio = reader.GetDecimal(3),
-                prod_marca = new Marca()
-                {
-                    mar_id = reader.GetInt32(4),
-                    mar_nombre = reader.GetString(5)
-                },
-                prod_categoria = new Categoria { cat_id = reader.GetInt32(6) }
+                prod_categoria = new Categoria { cat_id = reader.GetInt32(4) }
             };
             lista.Add(producto);
         }
@@ -114,13 +101,13 @@ public class Producto : ConsultaBase
                 prod_nombre, prod_codigoBarras, prod_precioventa,
                 prod_imagen, prod_costoactual, prod_fechaCreacion,
                 prod_contenido, prod_activo, prod_categoria,
-                prod_marca, prod_unidad, prod_granel
+                prod_unidad, prod_granel
             )
             VALUES (
                 @Nombre, @CodigoBarras, @Precio,
                 @Imagen, @Costo, @Fecha,
                 @Contenido, @Activo, @CategoriaId,
-                @MarcaId, @UnidadId, @Granel
+                @UnidadId, @Granel
             );
 
             SELECT CAST(SCOPE_IDENTITY() AS INT);";
@@ -136,7 +123,6 @@ public class Producto : ConsultaBase
             { "@Contenido", prod_contenido },
             { "@Activo", prod_activo?.act_id },
             { "@CategoriaId", prod_categoria?.cat_id },
-            { "@MarcaId", prod_marca?.mar_id },
             { "@UnidadId", prod_unidad?.uni_id },
             { "@Granel", prod_granel }
         };
@@ -185,10 +171,9 @@ public class Producto : ConsultaBase
     public Producto ObtenerProducto(int prod_id)
     {
         string query = @"SELECT p.prod_id, p.prod_imagen, p.prod_nombre, p.prod_contenido, u.uni_id, u.uni_abreviatura, p.prod_precioventa,
-                m.mar_id, m.mar_nombre, c.cat_id, c.cat_nombre,
+                c.cat_id, c.cat_nombre,
                 p.prod_codigoBarras, a.act_id, a.act_nombre, p.prod_costoactual, p.prod_granel
          FROM Producto p
-         INNER JOIN Marca m ON p.prod_marca = m.mar_id
          INNER JOIN Categoria c ON p.prod_categoria = c.cat_id
          INNER JOIN Activo a ON p.prod_activo = a.act_id
          INNER JOIN UnidadMedida u ON p.prod_unidad = u.uni_id
@@ -215,24 +200,19 @@ public class Producto : ConsultaBase
                 uni_abreviatura = reader.GetString(5)
             };
             producto.prod_precio = reader.GetDecimal(6);
-            producto.prod_marca = new Marca()
-            {
-                mar_id = reader.GetInt32(7),
-                mar_nombre = reader.GetString(8)
-            };
             producto.prod_categoria = new Categoria()
             { 
-                cat_id = reader.GetInt32(9), 
-                cat_nombre = reader.GetString(10),
+                cat_id = reader.GetInt32(7), 
+                cat_nombre = reader.GetString(8),
             };
-            producto.prod_codigoBarras = reader.GetString(11);
+            producto.prod_codigoBarras = reader.GetString(9);
             producto.prod_activo = new Activo()
             {
-                act_id = reader.GetInt32(12),
-                act_nombre = reader.GetString(13)
+                act_id = reader.GetInt32(11),
+                act_nombre = reader.GetString(12)
             };
-            producto.prod_costo = reader.GetDecimal(14);
-            prod_granel = reader.GetBoolean(15);
+            producto.prod_costo = reader.GetDecimal(13);
+            prod_granel = reader.GetBoolean(14);
 
             reader.Close();
          }
@@ -241,7 +221,7 @@ public class Producto : ConsultaBase
 
     public bool ActualizarProducto()
     {
-        string query = @"UPDATE Producto SET prod_nombre = @Nombre, prod_codigoBarras = @CodigoBarras, prod_precioventa = @Precio, prod_imagen = @Imagen, prod_costoactual = @Costo, prod_contenido = @Contenido, prod_activo = @Activo, prod_categoria = @CategoriaId, prod_marca = @MarcaId, prod_unidad = @UnidadId, prod_granel = @Granel
+        string query = @"UPDATE Producto SET prod_nombre = @Nombre, prod_codigoBarras = @CodigoBarras, prod_precioventa = @Precio, prod_imagen = @Imagen, prod_costoactual = @Costo, prod_contenido = @Contenido, prod_activo = @Activo, prod_categoria = @CategoriaId, prod_unidad = @UnidadId, prod_granel = @Granel
                         WHERE prod_id = @Id";
 
         Dictionary<string, object?> parameters = new Dictionary<string, object?>()
@@ -254,7 +234,6 @@ public class Producto : ConsultaBase
             { "@Contenido", prod_contenido },
             { "@Activo", prod_activo?.act_id },
             { "@CategoriaId", prod_categoria?.cat_id },
-            { "@MarcaId", prod_marca?.mar_id },
             { "@UnidadId", prod_unidad?.uni_id },
             { "@Id", prod_id },
             { "@Granel", prod_granel }
@@ -274,13 +253,11 @@ public class Producto : ConsultaBase
         };
 
         string query = $@"SELECT p.prod_id, p.prod_imagen, p.prod_nombre, p.prod_precioventa,
-                                m.mar_id, m.mar_nombre, p.prod_categoria, p.prod_contenido, u.uni_id, u.uni_abreviatura
+                                p.prod_categoria, p.prod_contenido, u.uni_id, u.uni_abreviatura
                         FROM Producto p
-                        INNER JOIN Marca m ON p.prod_marca = m.mar_id
                         INNER JOIN UnidadMedida u ON p.prod_unidad = u.uni_id
                         WHERE (@CategoriaId IS NULL OR p.prod_categoria = @CategoriaId)
-                        AND (@Busqueda IS NULL OR p.prod_nombre LIKE '%' + @Busqueda + '%'
-                        OR m.mar_nombre LIKE '%' + @Busqueda + '%')
+                        AND (@Busqueda IS NULL OR p.prod_nombre LIKE '%' + @Busqueda + '%')
                         ORDER BY {ordenar}";
 
         object categoriaParam = categoria_id.HasValue
@@ -310,20 +287,15 @@ public class Producto : ConsultaBase
                 prod_imagen = reader.GetString(1),
                 prod_nombre = reader.GetString(2),
                 prod_precio = reader.GetDecimal(3),
-                prod_marca = new Marca()
-                {
-                    mar_id = reader.GetInt32(4),
-                    mar_nombre = reader.GetString(5)
-                },
                 prod_categoria = new Categoria()
                 {
-                    cat_id = reader.GetInt32(6)
+                    cat_id = reader.GetInt32(4)
                 },
-                prod_contenido = reader.GetInt32(7),
+                prod_contenido = reader.GetInt32(5),
                 prod_unidad = new Unidad()
                 {
-                    uni_id = reader.GetInt32(8),
-                    uni_abreviatura = reader.GetString(9)
+                    uni_id = reader.GetInt32(6),
+                    uni_abreviatura = reader.GetString(7)
                 }
             };
 

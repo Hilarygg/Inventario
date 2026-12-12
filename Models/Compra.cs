@@ -142,18 +142,18 @@ public class Compra : ConsultaBase
 
             IF EXISTS (SELECT 1 FROM Producto
                     WHERE prod_id = @P{i}
-                        AND (ISNULL(prod_costo, -1) <> @K{i} OR ISNULL(prod_precio, -1) <> @V{i}))
+                        AND (ISNULL(prod_costoactual, -1) <> @K{i} OR ISNULL(prod_precioventa, -1) <> @V{i}))
             BEGIN
                 INSERT INTO HistorialPrecio (his_producto, his_usuario, his_fechaCambio,
                                             his_costoAnterior, his_costoNuevo,
                                             his_precioAnterior, his_precioNuevo)
                 SELECT prod_id, @Usuario, GETDATE(),
-                    ISNULL(prod_costo, 0), @K{i},
-                    ISNULL(prod_precio, 0), @V{i}
+                    ISNULL(prod_costoactual, 0), @K{i},
+                    ISNULL(prod_precioventa, 0), @V{i}
                 FROM Producto
                 WHERE prod_id = @P{i};
 
-                UPDATE Producto SET prod_costo = @K{i}, prod_precio = @V{i}
+                UPDATE Producto SET prod_costoactual = @K{i}, prod_precioventa = @V{i}
                 WHERE prod_id = @P{i};
             END
 
