@@ -208,11 +208,11 @@ public class Producto : ConsultaBase
             producto.prod_codigoBarras = reader.GetString(9);
             producto.prod_activo = new Activo()
             {
-                act_id = reader.GetInt32(11),
-                act_nombre = reader.GetString(12)
+                act_id = reader.GetInt32(10),
+                act_nombre = reader.GetString(11)
             };
-            producto.prod_costo = reader.GetDecimal(13);
-            prod_granel = reader.GetBoolean(14);
+            producto.prod_costo = reader.GetDecimal(12);
+            producto.prod_granel = reader.GetBoolean(13);
 
             reader.Close();
          }

@@ -1,3 +1,4 @@
+
 using Inventario.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -7,65 +8,196 @@ namespace Inventario.Controllers;
 
 public class ComprasController : Controller
 {
+    // =========================================================
+    // OBTENER SUCURSAL ACTUAL
+    // =========================================================
+
+    private int ObtenerSucursalActual()
+    {
+        int.TryParse(
+            User.FindFirst("SucursalId")?.Value,
+            out int sucursalId
+        );
+
+        return sucursalId;
+    }
+
+    // =========================================================
+    // NUEVA COMPRA
+    // =========================================================
+
     public IActionResult Nueva()
     {
+        int sucursalId = ObtenerSucursalActual();
+
+        if (sucursalId <= 0)
+            return Forbid();
+
         ViewBag.Folio = new Compra().SiguienteFolio();
-        ViewBag.Proveedores = new SelectList(new Proveedor().MostrarProveedores(), "pro_id", "pro_nombre");
-        ViewBag.Sucursal = new SelectList(new Sucursal().MostrarSucursal(), "suc_id", "suc_nombre");
+
+        ViewBag.Proveedores = new SelectList(
+            new Proveedor().MostrarProveedores(),
+            "pro_id",
+            "pro_nombre"
+        );
+
+        // Ya no necesitamos seleccionar sucursal manualmente.
+        ViewBag.SucursalId = sucursalId;
+
         return View(new Producto().MostrarProductos());
     }
 
-    public IActionResult Historial(string? buscar, int? sucursal, int? proveedor, int? usuario)
-    {
-        var compras = new Compra().MostrarCompras();
+    // =========================================================
+    // HISTORIAL DE COMPRAS
+    // =========================================================
 
-        if (!string.IsNullOrEmpty(buscar))
-            compras = compras.Where(c => c.com_folio.Contains(buscar, StringComparison.OrdinalIgnoreCase)).ToList();
-        if (sucursal != null)
-            compras = compras.Where(c => c.com_sucursal?.suc_id == sucursal).ToList();
-        if (proveedor != null)
-            compras = compras.Where(c => c.com_proveedor?.pro_id == proveedor).ToList();
-        if (usuario != null)
-            compras = compras.Where(c => c.com_usuario?.usu_id == usuario).ToList();
+    public IActionResult Historial(
+        string? buscar,
+        int? proveedor,
+        int? usuario)
+    {
+        int sucursalId = ObtenerSucursalActual();
+
+        if (sucursalId <= 0)
+            return Forbid();
+
+        var compras = new Compra().MostrarCompras(sucursalId);
+
+        if (!string.IsNullOrWhiteSpace(buscar))
+        {
+            compras = compras.Where(c =>
+                c.com_folio.Contains(
+                    buscar,
+                    StringComparison.OrdinalIgnoreCase
+                )).ToList();
+        }
+
+        if (proveedor.HasValue)
+        {
+            compras = compras.Where(c =>
+                c.com_proveedor?.pro_id == proveedor.Value
+            ).ToList();
+        }
+
+        if (usuario.HasValue)
+        {
+            compras = compras.Where(c =>
+                c.com_usuario?.usu_id == usuario.Value
+            ).ToList();
+        }
 
         ViewBag.Buscar = buscar;
-        ViewBag.Sucursal = new SelectList(new Sucursal().MostrarSucursal(), "suc_id", "suc_nombre", sucursal);
-        ViewBag.Proveedor = new SelectList(new Proveedor().MostrarProveedores(), "pro_id", "pro_nombre", proveedor);
-        ViewBag.Usuario = new SelectList(new Usuario().MostrarUsuarios(), "usu_id", "usu_username", usuario);
+
+        ViewBag.Proveedor = new SelectList(
+            new Proveedor().MostrarProveedores(),
+            "pro_id",
+            "pro_nombre",
+            proveedor
+        );
+
+        ViewBag.Usuario = new SelectList(
+            new Usuario().MostrarUsuarios(),
+            "usu_id",
+            "usu_username",
+            usuario
+        );
 
         return View(compras);
     }
 
+    // =========================================================
+    // DETALLE DE COMPRA
+    // =========================================================
+
     public IActionResult Detalle(int id)
     {
-        var compra = new Compra().MostrarCompras().FirstOrDefault(c => c.com_id == id);
+        int sucursalId = ObtenerSucursalActual();
+
+        if (sucursalId <= 0)
+            return Forbid();
+
+        // MostrarCompras ya filtra por sucursal.
+        var compra = new Compra()
+            .MostrarCompras(sucursalId)
+            .FirstOrDefault(c => c.com_id == id);
+
         if (compra == null)
             return NotFound();
 
-        ViewBag.Detalle = new DetalleCompra().MostrarDetalleCompra(id);
+        ViewBag.Detalle = new DetalleCompra()
+            .MostrarDetalleCompra(id);
+
         return View(compra);
     }
 
+    // =========================================================
+    // GUARDAR COMPRA
+    // =========================================================
+
     [HttpPost]
-    public IActionResult Guardar(int proveedor, int sucursal, DateTime fecha,
-                                 int[] productoId, decimal[] cantidad, decimal[] costo, decimal[] precio)
+    [ValidateAntiForgeryToken]
+    public IActionResult Guardar(
+        int proveedor,
+        DateTime fecha,
+        int[] productoId,
+        decimal[] cantidad,
+        decimal[] costo,
+        decimal[] precio)
     {
-        int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var usuarioId);
+        int sucursalId = ObtenerSucursalActual();
+
+        int.TryParse(
+            User.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+            out int usuarioId
+        );
+
+        if (sucursalId <= 0 || usuarioId <= 0)
+            return Forbid();
+
+        if (proveedor <= 0)
+        {
+            TempData["Error"] = "Selecciona un proveedor.";
+            return RedirectToAction("Nueva");
+        }
 
         var compra = new Compra
         {
             com_fechaCreacion = fecha,
-            com_proveedor = new Proveedor { pro_id = proveedor },
-            com_sucursal = new Sucursal { suc_id = sucursal },
-            com_usuario = new Usuario { usu_id = usuarioId }
+
+            com_proveedor = new Proveedor
+            {
+                pro_id = proveedor
+            },
+
+            // La sucursal siempre se obtiene del Claim.
+            com_sucursal = new Sucursal
+            {
+                suc_id = sucursalId
+            },
+
+            com_usuario = new Usuario
+            {
+                usu_id = usuarioId
+            }
         };
 
-        string? folio = compra.GuardarCompra(productoId, cantidad, costo, precio);
+        string? folio = compra.GuardarCompra(
+            productoId,
+            cantidad,
+            costo,
+            precio
+        );
 
         if (folio != null)
-            TempData["Exito"] = $"Compra {folio} registrada correctamente.";
+        {
+            TempData["Exito"] =
+                $"Compra {folio} registrada correctamente.";
+        }
         else
-            TempData["Error"] = "No se pudo registrar la compra.";
+        {
+            TempData["Error"] =
+                "No se pudo registrar la compra.";
+        }
 
         return RedirectToAction("Nueva");
     }
