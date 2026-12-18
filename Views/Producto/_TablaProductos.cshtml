@@ -1,0 +1,236 @@
+
+@model List<Inventario.Models.Producto>
+
+@{
+    int pagina = ViewBag.Pagina ?? 1;
+    int totalPaginas = ViewBag.TotalPaginas ?? 1;
+    int totalProductos = ViewBag.TotalProductos ?? 0;
+}
+
+<div class="card">
+
+    <div class="table-responsive">
+
+        <table class="table table-hover align-middle mb-0">
+
+            <thead class="table-success">
+                <tr>
+                    <th>Imagen</th>
+                    <th>Código</th>
+                    <th>Nombre</th>
+                    <th>Contenido</th>
+                    <th>Unidad</th>
+                    <th>Categoría</th>
+                    <th>Precio</th>
+                    <th>Estado</th>
+                    <th class="text-center">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @if (Model != null && Model.Any())
+                {
+                    foreach (var p in Model)
+                    {
+                        <tr>
+
+                            <td>
+                                <img src="/Images/Productos/@p.prod_imagen"
+                                     alt="@p.prod_nombre"
+                                     class="img-producto" />
+                            </td>
+
+                            <td>@p.prod_codigo</td>
+
+                            <td>@p.prod_nombre</td>
+
+                            <td>@p.prod_contenido</td>
+
+                            <td>@p.prod_unidad?.uni_abreviatura</td>
+
+                            <td>
+                                <span class="badge rounded-pill cat-@(p.prod_categoria?.cat_id % 6)">
+                                    @p.prod_categoria?.cat_nombre
+                                </span>
+                            </td>
+
+                            <td>@p.prod_precio.ToString("C")</td>
+
+                            <td>
+                                <span class="badge rounded-pill @(p.prod_activo?.act_nombre == "Inactivo" ? "text-bg-danger" : "text-bg-success")">
+                                    @p.prod_activo?.act_nombre
+                                </span>
+                            </td>
+
+                            <td class="text-center">
+
+                                <button type="button"
+                                        class="btn btn-sm btn-primary me-1"
+                                        onclick="abrirModificar(@p.prod_id)"
+                                        title="Modificar">
+
+                                    <i class="bi bi-pencil-fill"></i>
+
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-sm btn-danger"
+                                        data-id="@p.prod_id"
+                                        data-nombre="@p.prod_nombre"
+                                        onclick="confirmarEliminar(this)"
+                                        title="Eliminar">
+
+                                    <i class="bi bi-trash-fill"></i>
+
+                                </button>
+
+                            </td>
+
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="9" class="text-center py-5">
+
+                            <i class="bi bi-search fs-1 text-muted"></i>
+
+                            <p class="text-muted mt-2 mb-0">
+                                No se encontraron productos que coincidan con tu búsqueda.
+                            </p>
+
+                        </td>
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<!-- INFORMACIÓN Y PAGINACIÓN -->
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3 mt-4">
+
+    <div class="text-muted small">
+
+        Mostrando
+
+        <strong>
+            @(totalProductos == 0 ? 0 : ((pagina - 1) * 20) + 1)
+        </strong>
+
+        -
+
+        <strong>
+            @(Math.Min(pagina * 20, totalProductos))
+        </strong>
+
+        de
+
+        <strong>@totalProductos</strong>
+
+        productos
+
+    </div>
+
+    @if (totalPaginas > 1)
+    {
+        <nav aria-label="Paginación de productos">
+
+            <ul class="pagination pagination-sm mb-0">
+
+                <!-- PRIMERA PÁGINA -->
+
+                <li class="page-item @(pagina == 1 ? "disabled" : "")">
+
+                    <button type="button"
+                            class="page-link"
+                            data-pagina="1"
+                            disabled="@(pagina == 1)"
+                            title="Primera página">
+
+                        <i class="bi bi-chevron-double-left"></i>
+
+                    </button>
+
+                </li>
+
+                <!-- ANTERIOR -->
+
+                <li class="page-item @(pagina == 1 ? "disabled" : "")">
+
+                    <button type="button"
+                            class="page-link"
+                            data-pagina="@(pagina - 1)"
+                            disabled="@(pagina == 1)">
+
+                        <i class="bi bi-chevron-left"></i>
+
+                    </button>
+
+                </li>
+
+                <!-- NÚMEROS DE PÁGINA -->
+
+                @{
+                    int inicio = Math.Max(1, pagina - 2);
+                    int fin = Math.Min(totalPaginas, pagina + 2);
+                }
+
+                @for (int i = inicio; i <= fin; i++)
+                {
+                    <li class="page-item @(pagina == i ? "active" : "")">
+
+                        <button type="button"
+                                class="page-link"
+                                data-pagina="@i">
+
+                            @i
+
+                        </button>
+
+                    </li>
+                }
+
+                <!-- SIGUIENTE -->
+
+                <li class="page-item @(pagina == totalPaginas ? "disabled" : "")">
+
+                    <button type="button"
+                            class="page-link"
+                            data-pagina="@(pagina + 1)"
+                            disabled="@(pagina == totalPaginas)">
+
+                        <i class="bi bi-chevron-right"></i>
+
+                    </button>
+
+                </li>
+
+                <!-- ÚLTIMA PÁGINA -->
+
+                <li class="page-item @(pagina == totalPaginas ? "disabled" : "")">
+
+                    <button type="button"
+                            class="page-link"
+                            data-pagina="@totalPaginas"
+                            disabled="@(pagina == totalPaginas)">
+
+                        <i class="bi bi-chevron-double-right"></i>
+
+                    </button>
+
+                </li>
+
+            </ul>
+
+        </nav>
+    }
+
+</div>

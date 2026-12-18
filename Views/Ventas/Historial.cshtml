@@ -42,7 +42,7 @@
     <div class="row g-3 align-items-end">
 
         <!-- Buscador -->
-        <div class="col-md-6">
+        <div class="col-md-8">
             <label class="form-label text-dark fw-semibold">Buscar por folio</label>
             <div class="input-group">
                 @Html.TextBox("buscar", (string?)ViewBag.Buscar, new {
@@ -56,9 +56,9 @@
         </div>
 
         <!-- Sucursal -->
-        <div class="col-md-3">
-            <label class="form-label text-dark fw-semibold">Sucursal</label>
-            @Html.DropDownList("sucursal", (SelectList)ViewBag.Sucursal,
+        <div class="col-md-2">
+            <label class="form-label text-dark fw-semibold">Metodo Pago</label>
+            @Html.DropDownList("metodopago", (SelectList)ViewBag.MetodoPago,
                 "Todas", new {
                     @class = "form-select",
                     onchange = "this.form.submit()"
@@ -66,7 +66,7 @@
         </div>
 
         <!-- Usuario -->
-        <div class="col-md-3">
+        <div class="col-md-2">
             <label class="form-label text-dark fw-semibold">Usuario</label>
             @Html.DropDownList("usuario", (SelectList)ViewBag.Usuario,
                 "Todos", new {
@@ -86,7 +86,6 @@
                 <th>Folio</th>
                 <th>Fecha</th>
                 <th>Total</th>
-                <th>Sucursal</th>
                 <th>MetodoPago</th>
                 <th>Usuario</th>
                 <th>Acciones</th>
@@ -100,7 +99,6 @@
                     <td>@(v.ven_fecha == DateTime.MinValue ? "—" : v.ven_fecha.ToString("dd/MM/yyyy"))</td>
                     <td>@v.ven_total.ToString("C")</td>
                     <td>@v.ven_metodoPago?.met_nombre</td>
-                    <td>@v.ven_sucursal?.suc_nombre</td>
                     <td>@v.ven_usuario?.usu_username</td>
                     <td>
                         <a class="btn btn-outline-success btn-sm" href="@Url.Action("Detalle", "Ventas", new { id = v.ven_id })">

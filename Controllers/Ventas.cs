@@ -10,6 +10,17 @@ namespace Inventario.Controllers;
 [Authorize]
 public class VentasController : Controller
 {
+
+    private int ObtenerSucursalActual()
+    {
+        int.TryParse(
+            User.FindFirst("SucursalId")?.Value,
+            out int sucursalId
+        );
+
+        return sucursalId;
+    }
+
     // =========================================================
     // NUEVA VENTA
     // =========================================================
@@ -51,7 +62,7 @@ public class VentasController : Controller
 
         // Obtener existencias de la sucursal del usuario.
         var existencias = new Inventarios()
-            .MostrarInventario()
+            .MostrarInventario(sucursalId.Value)
             .Where(i => i.inv_sucursal?.suc_id == sucursalId.Value
                     && i.inv_producto != null)
             .GroupBy(i => i.inv_producto!.prod_id)
@@ -116,7 +127,7 @@ public class VentasController : Controller
 
         // Consultar existencias actuales de la sucursal.
         var inventarioActual = new Inventarios()
-            .MostrarInventario()
+            .MostrarInventario(sucursalId)
             .Where(i => i.inv_sucursal?.suc_id == sucursalId
                     && i.inv_producto != null)
             .GroupBy(i => i.inv_producto!.prod_id)
@@ -184,27 +195,31 @@ public class VentasController : Controller
         return RedirectToAction(nameof(Nueva));
     }
 
-    public IActionResult Historial(string? buscar, int? sucursal, int? usuario)
+    public IActionResult Historial(string? buscar, int? usuario, int? metodoPago)
     {
-        var ventas = new Venta().MostrarVentas();
+        int sucursalId = ObtenerSucursalActual();
+
+        if (sucursalId <= 0)
+            return Forbid();
+
+        var ventas = new Venta().MostrarVentas(sucursalId);
 
         if (!String.IsNullOrEmpty(buscar))
             ventas = ventas.Where(v => v.ven_folio.Contains(buscar, StringComparison.OrdinalIgnoreCase)).ToList();
-        if (sucursal != null)
-            ventas = ventas.Where(v => v.ven_sucursal?.suc_id == sucursal).ToList();
         if (usuario != null)
             ventas = ventas.Where(v => v.ven_usuario?.usu_id == usuario).ToList();
-        
-        ViewBag.Buscar = buscar;
-        ViewBag.Sucursal = new SelectList(new Sucursal().MostrarSucursal(), "suc_id", "suc_nombre", sucursal);
-        ViewBag.Usuario = new SelectList(new Usuario().MostrarUsuarios(), "usu_id", "usu_username", usuario);
+        if (metodoPago != null)
+            ventas = ventas.Where(v => v.ven_metodoPago?.met_id == metodoPago).ToList();
 
+        ViewBag.Buscar = buscar;
+        ViewBag.Usuario = new SelectList(new Usuario().MostrarUsuarios(), "usu_id", "usu_username", usuario);
+        ViewBag.MetodoPago = new SelectList(new MetodoPago().MostrarMetodosPago(), "met_id", "met_nombre", metodoPago);
         return View(ventas);
     }
 
     public IActionResult Detalle(int id)
     {
-        var venta = new Venta().MostrarVentas().FirstOrDefault(v => v.ven_id == id);
+        var venta = new Venta().MostrarVentas(ObtenerSucursalActual()).FirstOrDefault(v => v.ven_id == id);
         if(venta == null)
             return NotFound();
 

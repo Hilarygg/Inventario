@@ -15,7 +15,7 @@ public class Inventarios : ConsultaBase
                           : inv_cantidad < 10 ? "Stock bajo"
                           : "Disponible";
 
-    public List<Inventarios> MostrarInventario()
+    public List<Inventarios> MostrarInventario(int sucursalId)
     {
         string query = @"
             SELECT
@@ -39,12 +39,18 @@ public class Inventarios : ConsultaBase
             INNER JOIN Activo a
                 ON a.act_id = p.prod_activo
             INNER JOIN Sucursal s
-                ON s.suc_id = i.inv_sucursal";
+                ON s.suc_id = i.inv_sucursal
+            WHERE s.suc_id = @SucursalId";
+
+        Dictionary<string, object?> parametros = new()
+        {
+            {"@SucursalId", sucursalId }
+        };
 
         SqlDataReader reader = null!;
         List<Inventarios> lista = new();
 
-        ConsultaDB(ref reader, query);
+        ConsultaDB(ref reader, query, parametros);
 
         while (reader.Read())
         {
@@ -90,7 +96,7 @@ public class Inventarios : ConsultaBase
     }
 
     public (int total, int conStock, int stockBajo, int sinExistencias)
-        ObtenerResumen(int umbral = 10)
+    ObtenerResumen(int sucursalId, int umbral = 10)
     {
         string query = @"
             SELECT
@@ -105,6 +111,7 @@ public class Inventarios : ConsultaBase
                 FROM Producto p
                 LEFT JOIN Inventario i
                     ON i.inv_producto = p.prod_id
+                    AND i.inv_sucursal = @SucursalId
                 WHERE p.prod_activo = (
                     SELECT act_id
                     FROM Activo
@@ -115,10 +122,12 @@ public class Inventarios : ConsultaBase
 
         Dictionary<string, object> parametros = new()
         {
-            { "@Umbral", umbral }
+            { "@Umbral", umbral },
+            { "@SucursalId", sucursalId }
         };
 
         SqlDataReader reader = null!;
+
         ConsultaDB(ref reader, query, parametros);
 
         var resumen = (total: 0, conStock: 0, stockBajo: 0, sinExistencias: 0);
@@ -137,7 +146,6 @@ public class Inventarios : ConsultaBase
 
         return resumen;
     }
-
     public bool InsertInventario()
     {
         string query = @"

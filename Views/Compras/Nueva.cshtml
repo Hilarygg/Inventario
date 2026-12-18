@@ -87,14 +87,12 @@
                     )
                 </div>
 
-                <div class="col-md-3">
-                    <label class="form-label text-dark fw-semibold">Sucursal *</label>
-                    @Html.DropDownList(
-                        "sucursal",
-                        (SelectList)ViewBag.Sucursal,
-                        "Selecciona una sucursal...",
-                        new { @class = "form-select", required = "required", id = "sucursal" }
-                    )
+                <div class="col-md-2">
+                    <label class="form-label text-dark fw-semibold">Sucursal</label>
+                    <input type="text"
+                           class="form-control"
+                           value="@ViewBag.SucursalNombre"
+                           disabled />
                 </div>
 
                 <div class="col-md-2">

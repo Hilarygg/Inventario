@@ -7,9 +7,24 @@ namespace Inventario.Controllers;
 
 public class InventarioController : Controller
 {
-    public IActionResult Existencias(string? buscar, string? estado, int? sucursal, int? categoria)
+     private int ObtenerSucursalActual()
     {
-        var inventario = new Inventarios().MostrarInventario();
+        int.TryParse(
+            User.FindFirst("SucursalId")?.Value,
+            out int sucursalId
+        );
+
+        return sucursalId;
+    }
+
+    public IActionResult Existencias(string? buscar, string? estado, int? sucursal, int? categoria)
+    {   
+        int sucursalId = ObtenerSucursalActual();
+
+        if (sucursalId <= 0)
+            return Forbid();
+
+        var inventario = new Inventarios().MostrarInventario(sucursalId);
 
         if (!string.IsNullOrEmpty(buscar))
             inventario = inventario.Where(i => i.inv_producto!.prod_nombre.Contains(buscar, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -20,7 +35,7 @@ public class InventarioController : Controller
         if (!string.IsNullOrEmpty(estado))
             inventario = inventario.Where(i => i.Estado == estado).ToList();
 
-        var resumen = new Inventarios().ObtenerResumen();
+        var resumen = new Inventarios().ObtenerResumen(sucursalId);
         ViewBag.Total = resumen.total;
         ViewBag.ConStock = resumen.conStock;
         ViewBag.StockBajo = resumen.stockBajo;
@@ -48,7 +63,12 @@ public class InventarioController : Controller
 
     public IActionResult Ajuste()
     {
-        var resumen = new Inventarios().ObtenerResumen();
+         int sucursalId = ObtenerSucursalActual();
+
+        if (sucursalId <= 0)
+            return Forbid();
+            
+        var resumen = new Inventarios().ObtenerResumen(sucursalId);
         ViewBag.Total = resumen.total;
         ViewBag.ConStock = resumen.conStock;
 

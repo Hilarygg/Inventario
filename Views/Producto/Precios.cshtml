@@ -75,6 +75,13 @@
                         placeholder = "Buscar productos...",
                         id = "buscador"
                     })
+
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            id="limpiarBusqueda"
+                            title="Limpiar búsqueda">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
                 </div>
             </div>
 
@@ -178,45 +185,91 @@
 </div>
 
 <script>
+    
+document.addEventListener("DOMContentLoaded", function () {
+
     const buscador = document.getElementById("buscador");
     const listaProductos = document.getElementById("listaProductos");
+    const limpiarBusqueda = document.getElementById("limpiarBusqueda");
 
     let temporizador;
+    let controladorPeticion = null;
 
+    const urlBuscar = '@Url.Action("BuscarProductos", "Producto")';
+    const urlPrecios = '@Url.Action("Precios", "Producto")';
+
+    async function cargarProductos() {
+
+        if (controladorPeticion) {
+            controladorPeticion.abort();
+        }
+
+        controladorPeticion = new AbortController();
+
+        const parametros = new URLSearchParams({
+            busqueda: buscador.value.trim(),
+            categoria: '@(ViewBag.CategoriaActual ?? "")',
+            orden: document.querySelector('select[name="orden"]').value
+        });
+
+        try {
+
+            const respuesta = await fetch(
+                `${urlBuscar}?${parametros.toString()}`,
+                {
+                    signal: controladorPeticion.signal
+                }
+            );
+
+            if (!respuesta.ok) {
+                throw new Error("Error al buscar productos.");
+            }
+
+            const html = await respuesta.text();
+
+            listaProductos.innerHTML = html;
+
+        }
+        catch (error) {
+
+            if (error.name !== "AbortError") {
+                console.error(error);
+            }
+
+        }
+    }
+
+    // BÚSQUEDA EN TIEMPO REAL
     buscador.addEventListener("input", function () {
 
         clearTimeout(temporizador);
 
-        temporizador = setTimeout(async function () {
-
-            // Si se vacía el buscador, vuelve a la lista paginada
-            if (buscador.value.trim() === "") {
-                window.location.href = '@Url.Action("Precios", "Producto", new { categoria = ViewBag.CategoriaActual })';
-                return;
-            }
-
-            const url = '@Url.Action("BuscarProductos", "Producto")';
-
-            const parametros = new URLSearchParams({
-                busqueda: buscador.value,
-                categoria: '@(ViewBag.CategoriaActual ?? "")'
-            });
-
-            try {
-                const respuesta = await fetch(`${url}?${parametros}`);
-
-                if (!respuesta.ok) {
-                    throw new Error("No se pudieron obtener los productos.");
-                }
-
-                const html = await respuesta.text();
-
-                listaProductos.innerHTML = html;
-            }
-            catch (error) {
-                console.error("Error al buscar productos:", error);
-            }
-
+        temporizador = setTimeout(function () {
+            cargarProductos();
         }, 300);
+
     });
+
+    // LIMPIAR BÚSQUEDA
+    limpiarBusqueda.addEventListener("click", function () {
+
+        clearTimeout(temporizador);
+
+        buscador.value = "";
+
+        // Recuperar los productos con la categoría y orden actuales.
+        cargarProductos();
+
+        buscador.focus();
+
+    });
+
+    // CAMBIAR ORDEN
+    document.querySelector('select[name="orden"]')
+        .addEventListener("change", function () {
+            cargarProductos();
+        });
+
+});
+
 </script>

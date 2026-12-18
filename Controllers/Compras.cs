@@ -35,6 +35,12 @@ public class ComprasController : Controller
 
         ViewBag.Folio = new Compra().SiguienteFolio();
 
+         var sucursal = new Sucursal().MostrarSucursal()
+        .FirstOrDefault(s => s.suc_id == sucursalId);
+
+        if (sucursal == null)
+            return Forbid();
+
         ViewBag.Proveedores = new SelectList(
             new Proveedor().MostrarProveedores(),
             "pro_id",
@@ -43,6 +49,7 @@ public class ComprasController : Controller
 
         // Ya no necesitamos seleccionar sucursal manualmente.
         ViewBag.SucursalId = sucursalId;
+        ViewBag.SucursalNombre = sucursal.suc_nombre;
 
         return View(new Producto().MostrarProductos());
     }

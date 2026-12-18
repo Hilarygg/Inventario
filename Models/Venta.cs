@@ -49,7 +49,7 @@ public class Venta : ConsultaBase
         return $"VEN-{ultimo + 1:D6}";
     }
 
-    public List<Venta> MostrarVentas()
+    public List<Venta> MostrarVentas(int sucursalId)
     {
         string query = @"SELECT
                             v.ven_id, v.ven_folio, v.ven_fecha, v.ven_subtotal, v.ven_impuesto, v.ven_total,
@@ -61,12 +61,18 @@ public class Venta : ConsultaBase
                         LEFT JOIN MetodoPago m ON m.met_id = v.ven_metodoPago
                         INNER JOIN Sucursal s ON s.suc_id = v.ven_sucursal
                         INNER JOIN Usuario u ON u.usu_id = v.ven_usuario
+                        WHERE v.ven_sucursal = @SucursalId
                         ORDER BY v.ven_id DESC";
+
+        Dictionary<string, object?> parametros = new()
+        {
+            { "@SucursalId", sucursalId }
+        };
 
         SqlDataReader reader = null!;
         List<Venta> lista = new();
 
-        ConsultaDB(ref reader, query);
+        ConsultaDB(ref reader, query, parametros);
 
         try
         {
