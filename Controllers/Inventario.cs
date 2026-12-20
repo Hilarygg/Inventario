@@ -7,7 +7,7 @@ namespace Inventario.Controllers;
 
 public class InventarioController : Controller
 {
-     private int ObtenerSucursalActual()
+    private int ObtenerSucursalActual()
     {
         int.TryParse(
             User.FindFirst("SucursalId")?.Value,

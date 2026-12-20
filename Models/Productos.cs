@@ -120,7 +120,7 @@ public class Producto : ConsultaBase
             { "@Imagen", prod_imagen ?? "" },
             { "@Costo", prod_costo },
             { "@Fecha", DateTime.Now },
-            { "@Contenido", prod_contenido },
+            { "@Contenido", 1},
             { "@Activo", prod_activo?.act_id },
             { "@CategoriaId", prod_categoria?.cat_id },
             { "@UnidadId", prod_unidad?.uni_id },

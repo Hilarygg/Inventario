@@ -49,7 +49,7 @@
 @using (Html.BeginForm("Usuarios", "Seguridad", FormMethod.Get, new { @class = "card card-body mb-4" }))
 {
     <div class="row g-3 align-items-end">
-        <div class="col-md-6">
+        <div class="col-md-8">
             <div class="input-group">
                 @Html.TextBox("buscar", (string)ViewBag.Buscar, new { @class = "form-control", placeholder = "Buscar por nombre, código o marca..." })
                 <button class="btn btn-success"><i class="bi bi-search me-1"></i>Buscar</button>
@@ -57,11 +57,7 @@
         </div>
         <div class="col-md-2">
             <label class="form-label form-label text-dark fw-semibold">Rol</label>
-            @Html.DropDownList("rol", (SelectList)ViewBag.Rol, new { @class = "form-select", onchange = "this.form.submit()" })
-        </div>
-        <div class="col-md-2">
-            <label class="form-label form-label text-dark fw-semibold">Sucursal</label>
-            @Html.DropDownList("sucursal", (SelectList)ViewBag.Sucursal, new { @class = "form-select", onchange = "this.form.submit()" })
+            @Html.DropDownList("rol",  (SelectList)ViewBag.Rol, "Todos", new { @class = "form-select", onchange = "this.form.submit()" })
         </div>
         <div class="col-md-2">
             <label class="form-label form-label text-dark fw-semibold">Estado</label>

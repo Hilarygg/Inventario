@@ -11,7 +11,7 @@ public class Unidad : ConsultaBase
 
     public List<Unidad> MostrarUnidades()
     {
-        string query = @"SELECT uni_id, uni_nombre FROM UnidadMedida";
+        string query = @"SELECT uni_id, uni_nombre FROM UnidadMedida ORDER BY uni_nombre DESC";
 
         SqlDataReader reader = null!;
         List<Unidad> lista = new List<Unidad>();

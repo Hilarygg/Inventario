@@ -103,7 +103,7 @@ public class ComprasController : Controller
         );
 
         ViewBag.Usuario = new SelectList(
-            new Usuario().MostrarUsuarios(),
+            new Usuario().MostrarUsuarios(sucursalId),
             "usu_id",
             "usu_username",
             usuario

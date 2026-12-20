@@ -114,9 +114,89 @@ body {
     margin-right: 2rem;
 }
 
-.sidebar { width: 240px; flex-shrink: 0; background: #1e5a3a; padding: 1rem .5rem; }
-.sidebar .nav-link { color: #fff; display: flex; align-items: center; gap: .75rem; border-radius: .5rem; }
-.sidebar .nav-link:hover { background: rgba(255,255,255,.12); }
+/* Sidebar */
+
+/* ========================================
+   SIDEBAR - SUPER CAMPESTRE
+======================================== */
+
+.sidebar {
+    width: 240px;
+    min-width: 240px;
+    flex: 0 0 240px;
+
+    background: #1e5a3a;
+    padding: 1rem .5rem;
+
+    /* Mantener visible durante el scroll */
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+
+    /* Scroll independiente */
+    overflow-y: auto;
+    overflow-x: hidden;
+
+    z-index: 1000;
+}
+
+/* Enlaces del menú */
+.sidebar .nav-link {
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    border-radius: .5rem;
+    padding: .65rem .75rem;
+    transition: background .2s ease;
+}
+
+/* Efecto hover */
+.sidebar .nav-link:hover {
+    background: rgba(255,255,255,.12);
+}
+
+/* Submenús */
+.sidebar .collapse .nav-link {
+    font-size: .9rem;
+    padding: .55rem .75rem;
+}
+
+/* Scrollbar */
+.sidebar::-webkit-scrollbar {
+    width: 5px;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+    background: rgba(255,255,255,.3);
+    border-radius: 10px;
+}
+
+.sidebar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+
+/* ========================================
+   DISTRIBUCIÓN DEL LAYOUT ADMINISTRADOR
+======================================== */
+
+.admin-layout {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    min-height: 100vh;
+    min-width: 0;
+}
+
+.admin-contenido {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 0;
+    padding: 1.5rem !important;
+}
+
 
 .d-flex > main { min-width: 0; }
 
@@ -271,3 +351,143 @@ body {
 /* Precios */
 .pagination .page-link { color: #1b6b3a; }
 .pagination .active .page-link { background-color: #1b6b3a; border-color: #1b6b3a; color: #fff; }
+
+/* Panel */
+.panel-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    min-height: 130px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; border-radius: 1rem;
+    background: url('/Images/Banner_panel.jpg') right center / auto 100% no-repeat,
+                linear-gradient(90deg, #e8f3e4, #f6faf3);
+}
+
+
+/* TARJETAS KPI */
+.kpi {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    height: 100%;
+    min-height: 82px;
+    padding: .75rem .85rem;
+    background: linear-gradient(135deg, #ffffff 75%, #f8fcf7);
+    border: 1px solid #edf0ed;
+    border-radius: 1rem;
+    box-shadow: 0 3px 10px rgba(31, 41, 55, .06);
+    overflow: hidden;
+    transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.kpi:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 16px rgba(31, 41, 55, .10);
+}
+
+/* ICONOS */
+.kpi-icono {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.45rem;
+    z-index: 1;
+}
+
+/* COLORES VERDES */
+.kpi-verde .kpi-icono {
+    background: #e1f0df;
+    color: #237443;
+}
+
+.kpi-verde .kpi-valor {
+    color: #155c35;
+}
+
+/* COLORES NARANJAS */
+.kpi-naranja .kpi-icono {
+    background: #ffeadb;
+    color: #e87924;
+}
+
+.kpi-naranja .kpi-valor {
+    color: #155c35;
+}
+
+/* CONTENIDO */
+.kpi-contenido {
+    min-width: 0;
+    z-index: 1;
+}
+
+.kpi-valor {
+    font-size: 1.35rem;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -.5px;
+    white-space: nowrap;
+}
+
+.kpi-titulo {
+    font-size: .76rem;
+    font-weight: 600;
+    color: #26352c;
+    white-space: nowrap;
+}
+
+.kpi-sub {
+    font-size: .65rem;
+    color: #8a938d;
+    white-space: nowrap;
+}
+
+/* DECORACIÓN INFERIOR */
+.kpi-decoracion {
+    position: absolute;
+    width: 85px;
+    height: 15px;
+    right: -8px;
+    bottom: -2px;
+    border-radius: 50% 0 0 0;
+    transform: rotate(-8deg);
+    opacity: .8;
+}
+
+.kpi-verde .kpi-decoracion {
+    background: #a8dba2;
+}
+
+.kpi-naranja .kpi-decoracion {
+    background: #ffd1b1;
+}
+
+/* RESPONSIVE */
+@media (max-width: 576px) {
+    .kpi {
+        padding: .65rem;
+        gap: .55rem;
+    }
+
+    .kpi-icono {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        font-size: 1.2rem;
+    }
+
+    .kpi-valor {
+        font-size: 1.05rem;
+    }
+
+    .kpi-titulo {
+        font-size: .68rem;
+    }
+
+    .kpi-sub {
+        font-size: .58rem;
+    }
+}
+
+.dona-centro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }

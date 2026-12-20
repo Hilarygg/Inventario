@@ -392,9 +392,11 @@ public class ProductoController : Controller
     }
 
     // ==========================================
-    // BÚSQUEDA DE PRODUCTOS PARA PRECIOS
-    // ==========================================
+// BÚSQUEDA DE PRODUCTOS PARA PRECIOS
+// ==========================================
 
+    [AllowAnonymous]
+    [HttpGet]
     public IActionResult BuscarProductos(
         string? busqueda,
         int? categoria,
@@ -403,7 +405,8 @@ public class ProductoController : Controller
         var productos = new Producto().BuscarPrecios(
             busqueda,
             categoria,
-            orden);
+            orden
+        );
 
         return PartialView("_ListaProductos", productos);
     }

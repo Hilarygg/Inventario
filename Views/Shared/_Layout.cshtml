@@ -32,18 +32,22 @@
 <body class="d-flex flex-column min-vh-100">
 
     @* ADMINISTRADOR *@
+    
     @if (esAdmin)
     {
         <partial name="_LayoutAdmin" />
 
-        <div class="d-flex flex-grow-1">
+        <div class="d-flex flex-grow-1 admin-layout">
+
             @await Component.InvokeAsync("Menu", new { vista = "Sidebar" })
 
-            <main class="flex-grow-1 p-4">
+            <main class="admin-contenido p-4">
                 @RenderBody()
             </main>
+
         </div>
     }
+
 
     @* EMPLEADO AUTENTICADO *@
     else if (esEmpleado)

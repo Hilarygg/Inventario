@@ -212,7 +212,7 @@ public class VentasController : Controller
             ventas = ventas.Where(v => v.ven_metodoPago?.met_id == metodoPago).ToList();
 
         ViewBag.Buscar = buscar;
-        ViewBag.Usuario = new SelectList(new Usuario().MostrarUsuarios(), "usu_id", "usu_username", usuario);
+        ViewBag.Usuario = new SelectList(new Usuario().MostrarUsuarios(sucursalId), "usu_id", "usu_username", usuario);
         ViewBag.MetodoPago = new SelectList(new MetodoPago().MostrarMetodosPago(), "met_id", "met_nombre", metodoPago);
         return View(ventas);
     }

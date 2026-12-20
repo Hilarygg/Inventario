@@ -16,18 +16,24 @@ public class Usuario : ConsultaBase
     public Rol? usu_rol { get; set; }
     public Sucursal? usu_sucursal { get; set; }
 
-    public List<Usuario> MostrarUsuarios()
+    public List<Usuario> MostrarUsuarios(int sucursalId)
     {
         string query = @"SELECT u.usu_id, u.usu_nombre, u.usu_paterno, u.usu_materno, u.usu_username, u.usu_password, u.usu_correo, u.usu_fechaCreacion, 
                         u.usu_activo, a.act_nombre, u.usu_rol, r.rol_nombre, u.usu_sucursal, s.suc_nombre
                         FROM Usuario u
                         INNER JOIN Activo a ON u.usu_activo = a.act_id
                         INNER JOIN Rol r ON u.usu_rol = r.rol_id
-                        INNER JOIN Sucursal s ON u.usu_sucursal = s.suc_id";
+                        INNER JOIN Sucursal s ON u.usu_sucursal = s.suc_id
+                        WHERE u.usu_sucursal = @SucursalId";
+
+        Dictionary<string, object?> parametros = new Dictionary<string, object?>()
+        {
+            {"@SucursalId", sucursalId}
+        };
 
         SqlDataReader reader = null!;
         List<Usuario> lista = new List<Usuario>();
-        ConsultaDB(ref reader, query);
+        ConsultaDB(ref reader, query, parametros);
 
         while(reader.Read())
         {

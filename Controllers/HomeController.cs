@@ -16,9 +16,37 @@ public class HomeController : Controller
         ViewBag.Productos = new Producto().MostrarProductosDestacados();
         return View(categoria.MostrarCategorias());
     }
-       public IActionResult Panel()
+    [Authorize]
+    public IActionResult Panel(string? periodo)
     {
-        return View();
+        DateTime hoy = DateTime.Today;
+        DateTime desde, hasta;
+        string texto;
+
+        switch (periodo)
+        {
+            case "anterior":
+                desde = new DateTime(hoy.Year, hoy.Month, 1).AddMonths(-1);
+                hasta = desde.AddMonths(1);
+                texto = "Mes anterior";
+                break;
+            case "anio":
+                desde = new DateTime(hoy.Year, 1, 1);
+                hasta = desde.AddYears(1);
+                texto = "Este año";
+                break;
+            default:
+                periodo = "mes";
+                desde = new DateTime(hoy.Year, hoy.Month, 1);
+                hasta = desde.AddMonths(1);
+                texto = "Este mes";
+                break;
+        }
+
+        ViewBag.Periodo = periodo;
+        ViewBag.PeriodoTexto = texto;
+
+        return View(new PanelControl().ObtenerPanel(desde, hasta, periodo == "anio"));
     }
 
 

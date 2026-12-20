@@ -17,19 +17,34 @@
                 <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
             </div>
         </div>
-        <div class="row g-2">
-            <div class="col">
-                @Html.LabelFor(m => m.prod_contenido, "Contenido", new { @class = "form-label text-dark fw-semibold" })
-                <div class="input-group">
-                    @Html.TextBox("prod_contenido", "", new { @class = "form-control", type = "number", step = "0.01", placeholder = "0", required = "required" })
-                    <span class="input-group-text"><i class="bi bi-rulers"></i></span>
-                </div>
-            </div>
-            <div class="col">
-                @Html.LabelFor(m => m.prod_unidad!.uni_id, "Unidad", new { @class = "form-label text-dark fw-semibold" })
-                @Html.DropDownListFor(m => m.prod_unidad!.uni_id, (SelectList)ViewBag.Unidades, "Seleccione", new { @class = "form-select", required = "required" })
+       <div class="row g-2">
+        <div class="col">
+            @Html.LabelFor(m => m.prod_contenido, "Contenido", new { @class = "form-label text-dark fw-semibold" })
+
+            <div class="input-group">
+                <input type="number"
+                    name="prod_contenido"
+                    id="prod_contenido"
+                    class="form-control"
+                    value="1"
+                    step="0.01"
+                    disabled />
+                <span class="input-group-text">
+                    <i class="bi bi-rulers"></i>
+                </span>
             </div>
         </div>
+
+        <div class="col">
+            @Html.LabelFor(m => m.prod_unidad!.uni_id, "Unidad", new { @class = "form-label text-dark fw-semibold" })
+
+            @Html.DropDownListFor(
+                m => m.prod_unidad!.uni_id,
+                (SelectList)ViewBag.Unidades,
+                new { @class = "form-select", required = "required" }
+            )
+        </div>
+    </div>
         <div class="row g-2 mb-2">
             <div class="col">
                 @Html.LabelFor(m => m.prod_costo, "Costo", new { @class = "form-label text-dark fw-semibold" })

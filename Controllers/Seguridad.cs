@@ -10,6 +10,16 @@ public class SeguridadController : Controller
 {
     private readonly ImagenService _imagen;
 
+    private int ObtenerSucursalActual()
+    {
+        int.TryParse(
+            User.FindFirst("SucursalId")?.Value,
+            out int sucursalId
+        );
+
+        return sucursalId;
+    }
+
     public SeguridadController(ImagenService imagen)
     {
         _imagen = imagen;
@@ -17,7 +27,12 @@ public class SeguridadController : Controller
 
     public IActionResult Usuarios(string? buscar, int? rol, int? sucursal, int? estado = 1)
     {
-        var usuarios = new Usuario().MostrarUsuarios();
+        int sucursalId = ObtenerSucursalActual();
+
+        if (sucursalId <= 0)
+            return Forbid();
+
+        var usuarios = new Usuario().MostrarUsuarios(sucursalId);
 
         if (!string.IsNullOrEmpty(buscar))
             usuarios = usuarios.Where(u => u.usu_nombre.Contains(buscar, StringComparison.OrdinalIgnoreCase)).ToList();
