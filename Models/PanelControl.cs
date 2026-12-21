@@ -46,24 +46,25 @@ public class PanelControl : ConsultaBase
 {
     private List<object[]> Leer(
         string query,
+        int sucursalId,
         DateTime? desde = null,
         DateTime? hasta = null)
     {
         SqlDataReader reader = null!;
         var filas = new List<object[]>();
 
-        if (desde == null)
+        var parametros = new Dictionary<string, object>
         {
-            ConsultaDB(ref reader, query);
-        }
-        else
+            { "@SucursalId", sucursalId }
+        };
+
+        if (desde.HasValue && hasta.HasValue)
         {
-            ConsultaDB(ref reader, query, new Dictionary<string, object>
-            {
-                { "@Desde", desde.Value },
-                { "@Hasta", hasta!.Value }
-            });
+            parametros.Add("@Desde", desde.Value);
+            parametros.Add("@Hasta", hasta.Value);
         }
+
+        ConsultaDB(ref reader, query, parametros);
 
         try
         {
@@ -86,7 +87,8 @@ public class PanelControl : ConsultaBase
     public PanelVM ObtenerPanel(
         DateTime desde,
         DateTime hasta,
-        bool porMes)
+        bool porMes,
+        int sucursalId)
     {
         var vm = new PanelVM();
 
@@ -100,9 +102,10 @@ public class PanelControl : ConsultaBase
                 ISNULL(SUM(ven_total), 0)
             FROM Venta
             WHERE ven_estado <> 'Cancelada'
+              AND ven_sucursal = @SucursalId
               AND ven_fecha >= @Desde
               AND ven_fecha < @Hasta",
-            desde, hasta).First();
+            sucursalId, desde, hasta).First();
 
         vm.VentasCount = Convert.ToInt32(ventas[0]);
         vm.VentasTotal = Convert.ToDecimal(ventas[1]);
@@ -117,9 +120,10 @@ public class PanelControl : ConsultaBase
                 ISNULL(SUM(com_total), 0)
             FROM Compra
             WHERE com_estado <> 'Cancelada'
+              AND com_sucursal = @SucursalId
               AND com_fechaCreacion >= @Desde
               AND com_fechaCreacion < @Hasta",
-            desde, hasta).First();
+            sucursalId, desde, hasta).First();
 
         vm.ComprasCount = Convert.ToInt32(compras[0]);
         vm.ComprasTotal = Convert.ToDecimal(compras[1]);
@@ -138,14 +142,15 @@ public class PanelControl : ConsultaBase
             INNER JOIN Producto p
                 ON p.prod_id = d.det_producto
             WHERE v.ven_estado <> 'Cancelada'
+              AND v.ven_sucursal = @SucursalId
               AND v.ven_fecha >= @Desde
               AND v.ven_fecha < @Hasta",
-            desde, hasta).First();
+            sucursalId, desde, hasta).First();
 
         vm.Ganancia = Convert.ToDecimal(ganancia[0]);
 
         // ==========================================
-        // 4. PRODUCTOS REGISTRADOS
+        // 4. PRODUCTOS REGISTRADOS EN LA SUCURSAL
         // ==========================================
 
         vm.Productos = Convert.ToInt32(Leer(@"
@@ -155,7 +160,8 @@ public class PanelControl : ConsultaBase
                 SELECT act_id
                 FROM Activo
                 WHERE act_nombre = 'Activo'
-            )")[0][0]);
+            )",
+            sucursalId)[0][0]);
 
         // ==========================================
         // 5. GRÁFICA
@@ -167,16 +173,15 @@ public class PanelControl : ConsultaBase
         {
             // Este año: enero a diciembre.
 
-            int[] meses = new int[12];
-
-            var nombresMeses = new[]
+            vm.Etiquetas = new List<string>
             {
                 "Ene", "Feb", "Mar", "Abr",
                 "May", "Jun", "Jul", "Ago",
                 "Sep", "Oct", "Nov", "Dic"
             };
 
-            vm.Etiquetas = nombresMeses.ToList();
+            var serieVentas = new decimal[12];
+            var serieCompras = new decimal[12];
 
             var ventasMes = Leer(@"
                 SELECT
@@ -184,20 +189,11 @@ public class PanelControl : ConsultaBase
                     SUM(ven_total)
                 FROM Venta
                 WHERE ven_estado <> 'Cancelada'
+                  AND ven_sucursal = @SucursalId
                   AND ven_fecha >= @Desde
                   AND ven_fecha < @Hasta
                 GROUP BY MONTH(ven_fecha)",
-                desde, hasta);
-
-            foreach (var f in ventasMes)
-            {
-                int mes = Convert.ToInt32(f[0]) - 1;
-                vm.SerieVentas.Add(0);
-                meses[mes] = 1;
-            }
-
-            var serieVentas = new decimal[12];
-            var serieCompras = new decimal[12];
+                sucursalId, desde, hasta);
 
             foreach (var f in ventasMes)
             {
@@ -211,10 +207,11 @@ public class PanelControl : ConsultaBase
                     SUM(com_total)
                 FROM Compra
                 WHERE com_estado <> 'Cancelada'
+                  AND com_sucursal = @SucursalId
                   AND com_fechaCreacion >= @Desde
                   AND com_fechaCreacion < @Hasta
                 GROUP BY MONTH(com_fechaCreacion)",
-                desde, hasta);
+                sucursalId, desde, hasta);
 
             foreach (var f in comprasMes)
             {
@@ -227,8 +224,8 @@ public class PanelControl : ConsultaBase
         }
         else
         {
-            // Este mes o mes anterior:
-            // Agrupación por semanas reales de lunes a domingo.
+            // Mes actual o anterior:
+            // Agrupación por semanas de lunes a domingo.
 
             var periodos = new List<(DateTime Inicio, DateTime Fin)>();
 
@@ -266,10 +263,11 @@ public class PanelControl : ConsultaBase
                     SUM(ven_total)
                 FROM Venta
                 WHERE ven_estado <> 'Cancelada'
+                  AND ven_sucursal = @SucursalId
                   AND ven_fecha >= @Desde
                   AND ven_fecha < @Hasta
                 GROUP BY CAST(ven_fecha AS DATE)",
-                desde, hasta);
+                sucursalId, desde, hasta);
 
             foreach (var f in ventasDiarias)
             {
@@ -288,10 +286,11 @@ public class PanelControl : ConsultaBase
                     SUM(com_total)
                 FROM Compra
                 WHERE com_estado <> 'Cancelada'
+                  AND com_sucursal = @SucursalId
                   AND com_fechaCreacion >= @Desde
                   AND com_fechaCreacion < @Hasta
                 GROUP BY CAST(com_fechaCreacion AS DATE)",
-                desde, hasta);
+                sucursalId, desde, hasta);
 
             foreach (var f in comprasDiarias)
             {
@@ -309,7 +308,7 @@ public class PanelControl : ConsultaBase
         }
 
         // ==========================================
-        // 6. ACTIVIDAD RECIENTE
+        // 6. ACTIVIDAD RECIENTE DE LA SUCURSAL
         // ==========================================
 
         vm.Actividad = Leer(@"
@@ -326,20 +325,23 @@ public class PanelControl : ConsultaBase
                     v.ven_total AS monto
                 FROM Venta v
                 WHERE v.ven_estado <> 'Cancelada'
+                  AND v.ven_sucursal = @SucursalId
 
                 UNION ALL
 
                 SELECT
-                    c.com_fechaCreacion,
-                    'Compra',
-                    pr.pro_nombre,
-                    c.com_total
+                    c.com_fechaCreacion AS fecha,
+                    'Compra' AS tipo,
+                    pr.pro_nombre AS descripcion,
+                    c.com_total AS monto
                 FROM Compra c
                 INNER JOIN Proveedor pr
                     ON pr.pro_id = c.com_proveedor
                 WHERE c.com_estado <> 'Cancelada'
+                  AND c.com_sucursal = @SucursalId
             ) x
-            ORDER BY fecha DESC")
+            ORDER BY fecha DESC",
+            sucursalId)
             .Select(f => new ActividadItem
             {
                 Fecha = Convert.ToDateTime(f[0]),
@@ -350,7 +352,7 @@ public class PanelControl : ConsultaBase
             .ToList();
 
         // ==========================================
-        // 7. STOCK BAJO
+        // 7. PRODUCTOS CON STOCK BAJO
         // ==========================================
 
         vm.StockBajo = Leer(@"
@@ -366,12 +368,14 @@ public class PanelControl : ConsultaBase
                 FROM Activo
                 WHERE act_nombre = 'Activo'
             )
+              AND i.inv_sucursal = @SucursalId
             GROUP BY
                 p.prod_id,
                 p.prod_nombre,
                 p.prod_imagen
             HAVING SUM(i.inv_cantidad) < 10
-            ORDER BY cant ASC")
+            ORDER BY cant ASC",
+            sucursalId)
             .Select(f => new StockBajoItem
             {
                 Nombre = f[0]?.ToString() ?? "",

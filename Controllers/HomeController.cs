@@ -19,51 +19,52 @@ public class HomeController : Controller
     }
 
     [Authorize]
-    public IActionResult Panel(string? periodo)
+public IActionResult Panel(string? periodo)
+{
+    if (!int.TryParse(User.FindFirst("SucursalId")?.Value, out int sucursalId)
+        || sucursalId <= 0)
     {
-        DateTime hoy = DateTime.Today;
-
-        DateTime desde;
-        DateTime hasta;
-        string texto;
-
-        switch (periodo)
-        {
-            case "anterior":
-                desde = new DateTime(hoy.Year, hoy.Month, 1).AddMonths(-1);
-                hasta = desde.AddMonths(1);
-                texto = "Mes anterior";
-                break;
-
-            case "anio":
-                desde = new DateTime(hoy.Year, 1, 1);
-                hasta = desde.AddYears(1);
-                texto = "Este año";
-                break;
-
-            default:
-                periodo = "mes";
-
-                desde = new DateTime(hoy.Year, hoy.Month, 1);
-                hasta = desde.AddMonths(1);
-
-                texto = "Este mes";
-                break;
-        }
-
-        ViewBag.Periodo = periodo;
-        ViewBag.PeriodoTexto = texto;
-
-        PanelControl panel = new PanelControl();
-
-        PanelVM modelo = panel.ObtenerPanel(
-            desde,
-            hasta,
-            periodo == "anio"
-        );
-
-        return View(modelo);
+        return Forbid();
     }
+
+    DateTime hoy = DateTime.Today;
+    DateTime desde, hasta;
+    string texto;
+
+    switch (periodo)
+    {
+        case "anterior":
+            desde = new DateTime(hoy.Year, hoy.Month, 1).AddMonths(-1);
+            hasta = desde.AddMonths(1);
+            texto = "Mes anterior";
+            break;
+
+        case "anio":
+            desde = new DateTime(hoy.Year, 1, 1);
+            hasta = desde.AddYears(1);
+            texto = "Este año";
+            break;
+
+        default:
+            periodo = "mes";
+            desde = new DateTime(hoy.Year, hoy.Month, 1);
+            hasta = desde.AddMonths(1);
+            texto = "Este mes";
+            break;
+    }
+
+    ViewBag.Periodo = periodo;
+    ViewBag.PeriodoTexto = texto;
+
+    var panel = new PanelControl().ObtenerPanel(
+        desde,
+        hasta,
+        periodo == "anio",
+        sucursalId
+    );
+
+    return View(panel);
+}
 
     [AllowAnonymous]
     public IActionResult Nosotros()
