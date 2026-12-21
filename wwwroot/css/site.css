@@ -159,8 +159,7 @@ body {
 
 /* Submenús */
 .sidebar .collapse .nav-link {
-    font-size: .9rem;
-    padding: .55rem .75rem;
+    font-size: inherit;
 }
 
 /* Scrollbar */
@@ -361,6 +360,134 @@ body {
 }
 
 
+/* TABLA DE STOCK BAJO */
+.tabla-stock {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+/* Encabezados */
+.tabla-stock thead th {
+    background: #edf5eb;
+    font-weight: 700;
+    text-align: center;
+    vertical-align: middle;
+    padding: .9rem .75rem;
+}
+
+/* Filas */
+.tabla-stock tbody td {
+    text-align: center;
+    vertical-align: middle;
+    padding: .7rem .75rem;
+    border-bottom: 1px solid #f0f2ef;
+    color: #374151;
+}
+
+/* Ancho de columnas */
+.tabla-stock th:nth-child(1) {
+    width: 25%;
+}
+
+.tabla-stock th:nth-child(2) {
+    width: 45%;
+}
+
+.tabla-stock th:nth-child(3) {
+    width: 30%;
+}
+
+/* Imagen */
+.tabla-stock .img-producto {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    border-radius: .65rem;
+    background: #f8faf7;
+    padding: 4px;
+    border: 1px solid #edf0ed;
+}
+
+/* Nombre */
+.nombre-producto {
+    font-size: .85rem;
+    font-weight: 600;
+    color: #26352c;
+    display: block;
+    text-align: center;
+}
+
+/* Stock */
+.badge-stock {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 65px;
+    padding: .4rem .7rem;
+    border-radius: 2rem;
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+.badge-stock small {
+    font-size: .62rem;
+    font-weight: 500;
+}
+
+/* Hover */
+.tabla-stock tbody tr {
+    transition: background .2s ease;
+}
+
+.tabla-stock tbody tr:hover {
+    background: #f8fbf7;
+}
+
+.tabla-stock tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Tabla de actividad reciente */
+.tabla-actividad {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.tabla-actividad th:nth-child(1) { width: 23%; }
+.tabla-actividad th:nth-child(2) { width: 17%; }
+.tabla-actividad th:nth-child(3) { width: 38%; }
+.tabla-actividad th:nth-child(4) { width: 22%; }
+
+.tabla-actividad td {
+    font-size: .8rem;
+}
+
+.tabla-actividad .actividad-descripcion {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tabla-actividad .actividad-fecha {
+    white-space: nowrap;
+    font-size: .75rem;
+}
+
+.tabla-actividad .actividad-tipo {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.tabla-actividad .actividad-monto {
+    white-space: nowrap;
+    color: #1e5a3a;
+}
+
+
+
 /* TARJETAS KPI */
 .kpi {
     position: relative;
@@ -491,3 +618,4 @@ body {
 }
 
 .dona-centro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+

@@ -1,7 +1,9 @@
+
 @model Inventario.Models.PanelVM
 
 @{
     ViewData["Title"] = "Panel de control";
+
     string periodo = ViewBag.Periodo ?? "mes";
     string textoPeriodo = ViewBag.PeriodoTexto ?? "Este mes";
 
@@ -10,12 +12,29 @@
 
     var kpis = new[]
     {
-        (icono: "bi-cart3",          clase: "kpi-verde",   valor: Model.VentasTotal.ToString("C0"),   titulo: "Ventas totales",        sub: "Ingresos acumulados"),
-        (icono: "bi-basket3",        clase: "kpi-verde",   valor: Model.ComprasCount.ToString("N0"),  titulo: "Compras realizadas",    sub: textoPeriodo),
-        (icono: "bi-wallet2",        clase: "kpi-naranja", valor: Model.ComprasTotal.ToString("C0"),  titulo: "Monto de compras",      sub: "Inversión en mercancía"),
-        (icono: "bi-graph-up-arrow", clase: "kpi-verde",   valor: Model.Ganancia.ToString("C0"),      titulo: "Ganancia estimada",     sub: textoPeriodo),
-        (icono: "bi-receipt",        clase: "kpi-naranja", valor: Model.VentasCount.ToString("N0"),   titulo: "Ventas realizadas",     sub: "Tickets registrados"),
-        (icono: "bi-box-seam",       clase: "kpi-verde",   valor: Model.Productos.ToString("N0"),     titulo: "Productos registrados", sub: "En el catálogo")
+        (icono: "bi-cart3", clase: "kpi-verde",
+         valor: Model.VentasTotal.ToString("C0"),
+         titulo: "Ventas totales", sub: "Ingresos acumulados"),
+
+        (icono: "bi-basket3", clase: "kpi-verde",
+         valor: Model.ComprasCount.ToString("N0"),
+         titulo: "Compras realizadas", sub: textoPeriodo),
+
+        (icono: "bi-wallet2", clase: "kpi-naranja",
+         valor: Model.ComprasTotal.ToString("C0"),
+         titulo: "Monto de compras", sub: "Inversión en mercancía"),
+
+        (icono: "bi-graph-up-arrow", clase: "kpi-verde",
+         valor: Model.Ganancia.ToString("C0"),
+         titulo: "Ganancia estimada", sub: textoPeriodo),
+
+        (icono: "bi-receipt", clase: "kpi-naranja",
+         valor: Model.VentasCount.ToString("N0"),
+         titulo: "Ventas realizadas", sub: "Tickets registrados"),
+
+        (icono: "bi-box-seam", clase: "kpi-verde",
+         valor: Model.Productos.ToString("N0"),
+         titulo: "Productos registrados", sub: "En el catálogo")
     };
 }
 
@@ -31,7 +50,11 @@
 
     @using (Html.BeginForm("Panel", "Home", FormMethod.Get, new { @class = "m-0" }))
     {
-        <select name="periodo" class="form-select rounded-pill shadow-sm fw-semibold" style="min-width: 170px;" onchange="this.form.submit()">
+        <select name="periodo"
+                class="form-select rounded-pill shadow-sm fw-semibold"
+                style="min-width: 170px;"
+                onchange="this.form.submit()">
+
             <option value="mes" selected="@(periodo == "mes")">Este mes</option>
             <option value="anterior" selected="@(periodo == "anterior")">Mes anterior</option>
             <option value="anio" selected="@(periodo == "anio")">Este año</option>
@@ -39,8 +62,7 @@
     }
 </div>
 
-<!-- TARJETAS -->
-
+<!-- TARJETAS KPI -->
 <div class="row row-cols-2 row-cols-md-3 row-cols-xl-6 g-3 mb-4">
     @foreach (var k in kpis)
     {
@@ -62,171 +84,355 @@
     }
 </div>
 
-
 <!-- GRÁFICA Y RESUMEN FINANCIERO -->
 <div class="row g-3 mb-4">
+
+    <!-- GRÁFICA DE VENTAS Y COMPRAS -->
     <div class="col-lg-8">
         <div class="card panel-verde h-100">
-            <div class="panel-verde-header d-flex justify-content-between align-items-center">
-                <span class="fw-bold"><i class="bi bi-bar-chart-fill me-2"></i>Comportamiento de ventas y compras</span>
+
+            <div class="panel-verde-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <span class="fw-bold">
+                    <i class="bi bi-bar-chart-fill me-2"></i>
+                    Comportamiento de ventas y compras
+                </span>
+
                 <small>
-                    <i class="bi bi-circle-fill me-1" style="color:#9be28b;"></i>Ventas
-                    <i class="bi bi-circle-fill ms-3 me-1" style="color:#f97316;"></i>Compras
+                    <i class="bi bi-circle-fill me-1" style="color:#1e5a3a;"></i>
+                    Ventas
+
+                    <i class="bi bi-circle-fill ms-3 me-1" style="color:#f97316;"></i>
+                    Compras
                 </small>
             </div>
-            <div class="p-3"><canvas id="graficaLinea" height="120"></canvas></div>
+
+            <div class="p-3" style="position:relative; height:300px;">
+                <canvas id="graficaLinea"></canvas>
+            </div>
+
         </div>
     </div>
 
+    <!-- RESUMEN FINANCIERO -->
     <div class="col-lg-4">
         <div class="card panel-verde h-100">
+
             <div class="panel-verde-header">
-                <span class="fw-bold"><i class="bi bi-flag-fill me-2"></i>Resumen financiero</span>
+                <span class="fw-bold">
+                    <i class="bi bi-flag-fill me-2"></i>
+                    Resumen financiero
+                </span>
             </div>
-            <div class="p-3 d-flex align-items-center justify-content-center gap-3 flex-wrap">
-                <div class="position-relative" style="width: 150px; height: 150px;">
-                    <canvas id="graficaDona"></canvas>
-                    <div class="dona-centro">
-                        <div class="fs-4 fw-bold">@margen%</div>
-                        <small class="text-muted lh-1">Margen de<br />ganancia</small>
+
+            <div class="p-3">
+
+                <!-- GRÁFICA DONA -->
+                <div class="d-flex justify-content-center mb-3">
+                    <div class="position-relative" style="width:125px; height:125px;">
+                        <canvas id="graficaDona"></canvas>
+
+                        <div class="dona-centro">
+                            <div class="fs-4 fw-bold">@margen%</div>
+                            <small class="text-muted lh-1">
+                                Margen de<br />ganancia
+                            </small>
+                        </div>
                     </div>
                 </div>
 
-                <div class="flex-grow-1" style="min-width: 190px;">
-                    <div class="d-flex justify-content-between mb-2">
-                        <span><i class="bi bi-circle-fill text-success me-2 small"></i>Total de ventas</span>
+                <!-- INDICADORES -->
+                <div class="d-flex flex-column gap-2">
+
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded-3 bg-light">
+                        <span>
+                            <i class="bi bi-circle-fill text-success me-2 small"></i>
+                            Total de ventas
+                        </span>
                         <strong>@Model.VentasTotal.ToString("C0")</strong>
                     </div>
-                    <div class="d-flex justify-content-between mb-2">
-                        <span><i class="bi bi-circle-fill me-2 small" style="color:#f97316;"></i>Total de compras</span>
+
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded-3 bg-light">
+                        <span>
+                            <i class="bi bi-circle-fill me-2 small" style="color:#f97316;"></i>
+                            Total de compras
+                        </span>
                         <strong>@Model.ComprasTotal.ToString("C0")</strong>
                     </div>
-                    <div class="d-flex justify-content-between p-2 rounded-3 bg-success-subtle">
-                        <span><i class="bi bi-trophy-fill text-success me-2"></i>Ganancia estimada</span>
-                        <strong>@Model.Ganancia.ToString("C0")</strong>
+
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded-3 bg-success-subtle">
+                        <span>
+                            <i class="bi bi-trophy-fill text-success me-2"></i>
+                            Ganancia estimada
+                        </span>
+                        <strong class="text-success">
+                            @Model.Ganancia.ToString("C0")
+                        </strong>
                     </div>
+
                 </div>
             </div>
         </div>
     </div>
+
 </div>
 
-<!-- ACTIVIDAD Y STOCK BAJO -->
+<!-- ACTIVIDAD RECIENTE Y STOCK BAJO -->
 <div class="row g-3 mb-4">
-    <div class="col-lg-6">
+
+    <!-- ACTIVIDAD RECIENTE -->
+    <div class="col-lg-8">
         <div class="card panel-verde h-100">
+
             <div class="panel-verde-header">
-                <span class="fw-bold"><i class="bi bi-clock me-2"></i>Actividad reciente</span>
+                <span class="fw-bold">
+                    <i class="bi bi-clock me-2"></i>
+                    Actividad reciente
+                </span>
             </div>
-            <table class="table table-sm align-middle mb-0">
-                <thead class="table-success">
-                    <tr>
-                        <th class="text-start">Fecha</th>
-                        <th class="text-start">Tipo</th>
-                        <th class="text-start">Descripción</th>
-                        <th class="text-end">Monto</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var a in Model.Actividad)
-                    {
+
+            <div class="table-responsive">
+                <table class="table table-sm tabla-stock tabla-actividad align-middle mb-0">
+
+                    <thead>
                         <tr>
-                            <td class="text-start">@a.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
-                            <td class="text-start">
-                                <i class="bi bi-cart-fill @(a.Tipo == "Venta" ? "text-success" : "text-primary") me-1"></i>@a.Tipo
-                            </td>
-                            <td class="text-start">@a.Descripcion</td>
-                            <td class="text-end fw-semibold">@a.Monto.ToString("C2")</td>
+                            <th>Fecha</th>
+                            <th>Tipo</th>
+                            <th>Descripción</th>
+                            <th>Monto</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
-            @if (!Model.Actividad.Any())
-            {
-                <p class="text-center text-muted my-4">Todavía no hay actividad registrada.</p>
-            }
+                    </thead>
+
+                    <tbody>
+                        @foreach (var a in Model.Actividad)
+                        {
+                            <tr>
+                                <td class="actividad-fecha">
+                                    @a.Fecha.ToString("dd/MM/yyyy HH:mm")
+                                </td>
+
+                                <td class="actividad-tipo">
+                                    <i class="bi @(a.Tipo == "Venta" ? "bi-cart-fill text-success" : "bi-bag-fill text-primary") me-1"></i>
+                                    @a.Tipo
+                                </td>
+
+                                <td class="actividad-descripcion" title="@a.Descripcion">
+                                    @a.Descripcion
+                                </td>
+
+                                <td class="actividad-monto fw-semibold">
+                                    @a.Monto.ToString("C2")
+                                </td>
+                            </tr>
+                        }
+
+                        @if (!Model.Actividad.Any())
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center py-4">
+                                    <i class="bi bi-clock-history text-muted fs-3 d-block mb-2"></i>
+                                    <span class="text-muted">
+                                        Todavía no hay actividad registrada.
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+            </div>
         </div>
     </div>
 
-    <div class="col-lg-6">
+    <!-- STOCK BAJO -->
+    <div class="col-lg-4">
         <div class="card panel-verde h-100">
+
             <div class="panel-verde-header d-flex justify-content-between align-items-center">
-                <span class="fw-bold"><i class="bi bi-box-seam me-2"></i>Productos con stock bajo</span>
-                <a class="text-white text-decoration-none small" href="@Url.Action("Existencias", "Inventario")">
+                <span class="fw-bold">
+                    <i class="bi bi-box-seam me-2"></i>
+                    Productos con stock bajo
+                </span>
+
+                <a class="text-white text-decoration-none small"
+                   href="@Url.Action("Existencias", "Inventario", new { estado = "Stock bajo" })">
                     Ver todos <i class="bi bi-arrow-right"></i>
                 </a>
             </div>
-            <table class="table table-sm align-middle mb-0">
-                <thead class="table-success">
-                    <tr>
-                        <th class="text-start">Producto</th>
-                        <th class="text-start">Marca</th>
-                        <th class="text-end">Stock</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var s in Model.StockBajo)
-                    {
-                        var clase = s.Stock <= 3 ? "estado-sin" : s.Stock <= 6 ? "estado-bajo" : "bg-warning-subtle text-warning-emphasis";
+
+            <div class="table-responsive">
+                <table class="table tabla-stock align-middle mb-0">
+
+                    <thead>
                         <tr>
-                            <td class="text-start">
-                                <div class="d-flex align-items-center gap-2">
-                                    @if (!string.IsNullOrEmpty(s.Imagen))
-                                    {
-                                        <img src="/Images/Productos/@s.Imagen" alt="" style="height: 28px; width: 28px; object-fit: contain;" />
-                                    }
-                                    <span>@s.Nombre</span>
-                                </div>
-                            </td>
-                            <td class="text-start">@s.Marca</td>
-                            <td class="text-end"><span class="badge rounded-pill @clase">@s.Stock.ToString("0.##")</span></td>
+                            <th>Imagen</th>
+                            <th>Producto</th>
+                            <th>Existencias</th>
                         </tr>
-                    }
-                </tbody>
-            </table>
-            @if (!Model.StockBajo.Any())
-            {
-                <p class="text-center text-muted my-4">No hay productos con stock bajo.</p>
-            }
+                    </thead>
+
+                    <tbody>
+                        @foreach (var s in Model.StockBajo)
+                        {
+                            var clase = s.Stock <= 3
+                                ? "estado-sin"
+                                : s.Stock <= 6
+                                    ? "estado-bajo"
+                                    : "bg-warning-subtle text-warning-emphasis";
+
+                            <tr>
+                                <td class="col-imagen">
+                                    <img src="/Images/Productos/@s.Imagen"
+                                         alt="@s.Nombre"
+                                         class="img-producto" />
+                                </td>
+
+                                <td class="col-producto">
+                                    <span class="nombre-producto">@s.Nombre</span>
+                                </td>
+
+                                <td class="col-stock">
+                                    <span class="badge-stock @clase">
+                                        @s.Stock.ToString("0.##")
+                                        <small>pzas.</small>
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+
+                        @if (!Model.StockBajo.Any())
+                        {
+                            <tr>
+                                <td colspan="3" class="text-center py-4">
+                                    <i class="bi bi-check-circle text-success fs-3 d-block mb-2"></i>
+                                    <span class="text-muted">
+                                        No hay productos con stock bajo.
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+            </div>
+
         </div>
     </div>
+
 </div>
 
 @section Scripts {
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-<script>
-    new Chart(document.getElementById('graficaLinea'), {
-        type: 'line',
-        data: {
-            labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Etiquetas)),
-            datasets: [
-                {
-                    label: 'Ventas',
-                    data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.SerieVentas)),
-                    borderColor: '#1e5a3a', backgroundColor: 'rgba(30, 90, 58, .12)',
-                    fill: true, tension: .4, pointRadius: 4, pointBackgroundColor: '#1e5a3a'
-                },
-                {
-                    label: 'Compras',
-                    data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.SerieCompras)),
-                    borderColor: '#f97316', backgroundColor: 'rgba(249, 115, 22, .12)',
-                    fill: true, tension: .4, pointRadius: 4, pointBackgroundColor: '#f97316'
-                }
-            ]
-        },
-        options: {
-            plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true, ticks: { callback: v => '$' + v.toLocaleString('es-MX') } } }
-        }
-    });
 
-    new Chart(document.getElementById('graficaDona'), {
-        type: 'doughnut',
-        data: {
-            labels: ['Ganancia', 'Resto'],
-            datasets: [{ data: [@margenDona, @(100 - margenDona)], backgroundColor: ['#1e5a3a', '#e5e7eb'], borderWidth: 0 }]
-        },
-        options: { cutout: '72%', plugins: { legend: { display: false }, tooltip: { enabled: false } } }
-    });
-</script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+    <script>
+
+        // GRÁFICA DE VENTAS Y COMPRAS
+        new Chart(document.getElementById('graficaLinea'), {
+            type: 'line',
+
+            data: {
+                labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Etiquetas)),
+
+                datasets: [
+                    {
+                        label: 'Ventas',
+                        data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.SerieVentas)),
+                        borderColor: '#1e5a3a',
+                        backgroundColor: 'rgba(30, 90, 58, .12)',
+                        fill: true,
+                        tension: .4,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: '#1e5a3a'
+                    },
+                    {
+                        label: 'Compras',
+                        data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.SerieCompras)),
+                        borderColor: '#f97316',
+                        backgroundColor: 'rgba(249, 115, 22, .12)',
+                        fill: true,
+                        tension: .4,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: '#f97316'
+                    }
+                ]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                },
+
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': ' +
+                                    context.parsed.y.toLocaleString('es-MX', {
+                                        style: 'currency',
+                                        currency: 'MXN'
+                                    });
+                            }
+                        }
+                    }
+                },
+
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: v => '$' + v.toLocaleString('es-MX')
+                        }
+                    },
+
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+
+
+        // GRÁFICA DONA
+        new Chart(document.getElementById('graficaDona'), {
+            type: 'doughnut',
+
+            data: {
+                labels: ['Ganancia', 'Resto'],
+
+                datasets: [{
+                    data: [@margenDona, @(100 - margenDona)],
+                    backgroundColor: ['#1e5a3a', '#e5e7eb'],
+                    borderWidth: 0,
+                    hoverOffset: 3
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '72%',
+
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        enabled: false
+                    }
+                }
+            }
+        });
+
+    </script>
 }

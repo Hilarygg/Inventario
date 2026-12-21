@@ -1,3 +1,4 @@
+
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Inventario.Models;
@@ -7,20 +8,23 @@ namespace Inventario.Controllers;
 
 public class HomeController : Controller
 {
-
     [AllowAnonymous]
     public IActionResult Index()
     {
         Categoria categoria = new Categoria();
 
         ViewBag.Productos = new Producto().MostrarProductosDestacados();
+
         return View(categoria.MostrarCategorias());
     }
+
     [Authorize]
     public IActionResult Panel(string? periodo)
     {
         DateTime hoy = DateTime.Today;
-        DateTime desde, hasta;
+
+        DateTime desde;
+        DateTime hasta;
         string texto;
 
         switch (periodo)
@@ -30,15 +34,19 @@ public class HomeController : Controller
                 hasta = desde.AddMonths(1);
                 texto = "Mes anterior";
                 break;
+
             case "anio":
                 desde = new DateTime(hoy.Year, 1, 1);
                 hasta = desde.AddYears(1);
                 texto = "Este año";
                 break;
+
             default:
                 periodo = "mes";
+
                 desde = new DateTime(hoy.Year, hoy.Month, 1);
                 hasta = desde.AddMonths(1);
+
                 texto = "Este mes";
                 break;
         }
@@ -46,26 +54,38 @@ public class HomeController : Controller
         ViewBag.Periodo = periodo;
         ViewBag.PeriodoTexto = texto;
 
-        return View(new PanelControl().ObtenerPanel(desde, hasta, periodo == "anio"));
-    }
+        PanelControl panel = new PanelControl();
 
+        PanelVM modelo = panel.ObtenerPanel(
+            desde,
+            hasta,
+            periodo == "anio"
+        );
+
+        return View(modelo);
+    }
 
     [AllowAnonymous]
     public IActionResult Nosotros()
     {
         return View();
-    }   
+    }
 
-
-    [AllowAnonymous]    
+    [AllowAnonymous]
     public IActionResult Privacy()
     {
         return View();
     }
 
-    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    [ResponseCache(
+        Duration = 0,
+        Location = ResponseCacheLocation.None,
+        NoStore = true)]
     public IActionResult Error()
     {
-        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        return View(new ErrorViewModel
+        {
+            RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier
+        });
     }
 }
